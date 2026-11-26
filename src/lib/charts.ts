@@ -85,3 +85,53 @@ export function compactBrl(cents: number): string {
   if (reais >= 1_000) return `R$ ${(reais / 1_000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil`;
   return `R$ ${Math.round(reais).toLocaleString('pt-BR')}`;
 }
+
+export interface MonthPace {
+  /** Dia de hoje no mês (1 a 31). */
+  today: number;
+  /** Dias do mês atual. */
+  daysInMonth: number;
+  /** Gasto acumulado até o fim de cada dia do mês atual, do dia 1 até hoje. */
+  current: number[];
+  /** Gasto acumulado até o fim de cada dia do mês passado, do dia 1 ao último. */
+  previous: number[];
+  /** Ex.: "outubro" */
+  previousName: string;
+}
+
+const monthName = new Intl.DateTimeFormat('pt-BR', { month: 'long' });
+
+function cumulativeByDay(entries: CashEntryLike[], year: number, month: number, days: number): number[] {
+  const daily = new Array<number>(days).fill(0);
+  for (const entry of entries) {
+    if (entry.kind !== 'expense') continue;
+    const date = new Date(entry.date);
+    if (date.getFullYear() !== year || date.getMonth() !== month) continue;
+    daily[date.getDate() - 1] += entry.amountCents;
+  }
+  let sum = 0;
+  return daily.map((cents) => (sum += cents));
+}
+
+/** Gasto acumulado dia a dia neste mês e no mês passado, para comparar o ritmo. */
+export function monthPace(entries: CashEntryLike[], now: number): MonthPace {
+  const today = new Date(now);
+  const year = today.getFullYear();
+  const month = today.getMonth();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const prev = new Date(year, month - 1, 15, 12);
+  const prevDays = new Date(prev.getFullYear(), prev.getMonth() + 1, 0).getDate();
+  return {
+    today: today.getDate(),
+    daysInMonth,
+    current: cumulativeByDay(entries, year, month, daysInMonth).slice(0, today.getDate()),
+    previous: cumulativeByDay(entries, prev.getFullYear(), prev.getMonth(), prevDays),
+    previousName: monthName.format(prev),
+  };
+}
+
+/** Gasto do mês passado até o mesmo dia de hoje (ou até o último dia, se o mês passado foi mais curto). */
+export function previousSameDay(pace: MonthPace): number {
+  if (pace.previous.length === 0) return 0;
+  return pace.previous[Math.min(pace.today, pace.previous.length) - 1];
+}

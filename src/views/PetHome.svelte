@@ -5,8 +5,10 @@
   import Bar from '../components/Bar.svelte';
   import FlowChart from '../components/FlowChart.svelte';
   import CategoryChart from '../components/CategoryChart.svelte';
+  import PaceChart from '../components/PaceChart.svelte';
+  import NetChart from '../components/NetChart.svelte';
   import { app } from '../lib/app.svelte';
-  import { expensesByCategory, monthlyFlow } from '../lib/charts';
+  import { expensesByCategory, monthPace, monthlyFlow } from '../lib/charts';
   import type { Snapshot } from '../lib/game';
   import { catalog } from '../lib/game';
   import { pct } from '../lib/money';
@@ -44,6 +46,7 @@
   const entries = $derived(app.store.active('cashEntry').map((record) => record.data));
   const flow = $derived(monthlyFlow(entries, Date.now()));
   const slices = $derived(expensesByCategory(entries, Date.now()));
+  const pace = $derived(monthPace(entries, Date.now()));
   const monthName = new Intl.DateTimeFormat('pt-BR', { month: 'long' }).format(Date.now());
   const categoryTitle = (id: string) =>
     id === 'rest' ? 'Demais categorias' : (catalog().categories.find((item) => item.id === id)?.title ?? id);
@@ -107,8 +110,8 @@
 
   {#if entries.length > 0}
     <section class="card">
-      <h3>Últimos 6 meses</h3>
-      <FlowChart months={flow} />
+      <h3>Ritmo dos gastos em {monthName}</h3>
+      <PaceChart {pace} />
     </section>
 
     <section class="card">
@@ -118,6 +121,16 @@
       {:else}
         <p class="hint">Nenhum gasto registrado este mês.</p>
       {/if}
+    </section>
+
+    <section class="card">
+      <h3>Quanto sobrou por mês</h3>
+      <NetChart months={flow} />
+    </section>
+
+    <section class="card">
+      <h3>Entradas e saídas</h3>
+      <FlowChart months={flow} />
     </section>
   {/if}
 </div>

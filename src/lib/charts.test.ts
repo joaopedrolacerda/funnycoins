@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compactBrl, expensesByCategory, monthlyFlow, niceMax, type CashEntryLike } from './charts';
+import { compactBrl, expensesByCategory, monthPace, monthlyFlow, niceMax, previousSameDay, type CashEntryLike } from './charts';
 
 const day = (y: number, m: number, d: number) => new Date(y, m - 1, d, 12).getTime();
 const now = day(2026, 11, 26);
@@ -80,5 +80,38 @@ describe('eixo', () => {
     expect(compactBrl(200000)).toBe('R$ 2 mil');
     expect(compactBrl(1_550_000)).toBe('R$ 15,5 mil');
     expect(compactBrl(150_000_000)).toBe('R$ 1,5 mi');
+  });
+});
+
+describe('monthPace', () => {
+  it('acumula os gastos dia a dia neste mês até hoje e no mês passado inteiro', () => {
+    const pace = monthPace(
+      [
+        entry(day(2026, 11, 1), 'expense', 1000),
+        entry(day(2026, 11, 3), 'expense', 500),
+        entry(day(2026, 11, 3), 'income', 99999),
+        entry(day(2026, 11, 28), 'expense', 777), // depois de hoje (26): não entra
+        entry(day(2026, 10, 2), 'expense', 300),
+        entry(day(2026, 10, 31), 'expense', 200),
+      ],
+      now,
+    );
+    expect(pace.today).toBe(26);
+    expect(pace.daysInMonth).toBe(30);
+    expect(pace.current).toHaveLength(26);
+    expect(pace.current.slice(0, 4)).toEqual([1000, 1000, 1500, 1500]);
+    expect(pace.current[25]).toBe(1500);
+    expect(pace.previous).toHaveLength(31);
+    expect(pace.previous[0]).toBe(0);
+    expect(pace.previous[1]).toBe(300);
+    expect(pace.previous[30]).toBe(500);
+    expect(pace.previousName).toBe('outubro');
+    expect(previousSameDay(pace)).toBe(300);
+  });
+
+  it('no dia 31, compara com o último dia de um mês passado mais curto', () => {
+    const pace = monthPace([entry(day(2026, 11, 30), 'expense', 400)], day(2026, 12, 31));
+    expect(pace.previous).toHaveLength(30);
+    expect(previousSameDay(pace)).toBe(400);
   });
 });
