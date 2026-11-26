@@ -1,6 +1,7 @@
 // Cliente HTTP da API (shared/API.md).
 
 import type { SyncRequest, SyncResponse } from './sync';
+import type { BankApi, BankItem, ImportSummary } from './bank';
 
 /** Em desenvolvimento fica vazio e o Vite repassa para o backend. */
 const base = import.meta.env.VITE_API_URL ?? '';
@@ -52,4 +53,19 @@ export const api = {
   logout: (token: string) => request<void>('POST', '/v1/auth/logout', undefined, token),
   deleteAccount: (token: string) => request<void>('DELETE', '/v1/account', undefined, token),
   sync: (token: string, body: SyncRequest) => request<SyncResponse>('POST', '/v1/sync', body, token),
+
+  // Open Finance (Pluggy). Sem a Pluggy configurada no backend, respondem 404.
+  bankItems: (token: string) => request<{ items: BankItem[] }>('GET', '/v1/bank/items', undefined, token),
+  refreshBankItem: (token: string, itemId: string) =>
+    request<{ item: BankItem; imported: ImportSummary }>('POST', `/v1/bank/items/${encodeURIComponent(itemId)}/refresh`, undefined, token),
+  deleteBankItem: (token: string, itemId: string) =>
+    request<void>('DELETE', `/v1/bank/items/${encodeURIComponent(itemId)}`, undefined, token),
 };
+
+/** Funções do fluxo de conexão de banco já com a sessão. */
+export function bankApi(token: string): BankApi {
+  return {
+    connectToken: (itemId) => request('POST', '/v1/bank/connect-token', itemId ? { itemId } : {}, token),
+    registerItem: (itemId) => request('POST', '/v1/bank/items', { itemId }, token),
+  };
+}

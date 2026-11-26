@@ -74,6 +74,12 @@ fixtures/         casos das regras do jogo (cópia dos fixtures do app)
   - `VITE_API_URL` aponta para o backend. Vazio usa o proxy do Vite.
   - `VITE_GOOGLE_CLIENT_ID` liga o botão do Google.
   - `VITE_DEV_LOGIN=true` mostra o login só pelo nome fora do modo dev.
+  - `VITE_PLUGGY_SANDBOX=true` mostra os bancos de teste da Pluggy no widget fora do modo dev.
+- **Bancos conectados (Open Finance pela Pluggy)**, na aba Conta, só com login e só se o backend tiver a Pluggy configurada
+  (sem ela, `/v1/bank/items` responde 404 e o cartão some).
+  - Fluxo em `src/lib/bank.ts` (`connectBank`): connect token do backend → widget `pluggy-connect-sdk` → `POST /v1/bank/items` → sincroniza.
+  - O SDK (versão fixa 2.14.2) é carregado com `import()` só ao clicar, fora do pacote principal.
+  - As transações chegam como `cashEntry` comuns pela sincronização, com `source: "pluggy"` e `externalId` no `data`.
 
 ## Decisões em aberto
 - Login com Apple: o backend já aceita o token, mas o site ainda não tem o botão.

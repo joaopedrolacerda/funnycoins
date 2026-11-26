@@ -2,7 +2,8 @@
   // Conta e sincronização com o backend.
   import Icon from '../components/Icon.svelte';
   import { app } from '../lib/app.svelte';
-  import { api, ApiError } from '../lib/api';
+  import { api, ApiError, bankApi } from '../lib/api';
+  import { bankStatusLabel, connectBank, importMessage, needsReconnect, openPluggyWidget, type BankItem } from '../lib/bank';
   import { formatCodeInput, isCompleteCode } from '../lib/accountCode';
 
   const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
@@ -85,6 +86,59 @@
     document.head.append(script);
     return () => script.remove();
   });
+
+  // Bancos conectados (Open Finance). `null` = o backend não tem a Pluggy configurada.
+  let banks = $state<BankItem[] | null>([]);
+  let bankMessage = $state('');
+
+  async function loadBanks(token: string) {
+    try {
+      banks = (await api.bankItems(token)).items;
+    } catch (failure) {
+      banks = failure instanceof ApiError && failure.status === 404 ? null : banks;
+    }
+  }
+
+  $effect(() => {
+    if (app.session) void loadBanks(app.session.token);
+  });
+
+  function connect(updateItem?: string) {
+    const session = app.session;
+    if (!session) return;
+    bankMessage = '';
+    void run(async () => {
+      const result = await connectBank(bankApi(session.token), openPluggyWidget, () => app.syncNow(), updateItem);
+      if (result) bankMessage = `${result.item.connectorName} conectado. ${importMessage(result.imported)}`;
+      await loadBanks(session.token);
+    });
+  }
+
+  function refreshBank(bank: BankItem) {
+    const session = app.session;
+    if (!session) return;
+    bankMessage = '';
+    void run(async () => {
+      const result = await api.refreshBankItem(session.token, bank.itemId);
+      await app.syncNow();
+      bankMessage = `${bank.connectorName}: ${importMessage(result.imported)}`;
+      await loadBanks(session.token);
+    });
+  }
+
+  function disconnectBank(bank: BankItem) {
+    const session = app.session;
+    if (!session) return;
+    const ok = confirm(`Desconectar ${bank.connectorName}? Os lançamentos já importados continuam aqui.`);
+    if (!ok) return;
+    void run(async () => {
+      await api.deleteBankItem(session.token, bank.itemId);
+      bankMessage = `${bank.connectorName} desconectado.`;
+      await loadBanks(session.token);
+    });
+  }
+
+  const dateTime = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
   const statusText: Record<string, string> = {
     offline: 'Só neste navegador',
@@ -184,6 +238,36 @@
       </section>
     {/if}
   {:else}
+    {#if banks !== null}
+      <section class="card">
+        <h3><Icon name="landmark" /> Bancos conectados</h3>
+        <p class="hint">
+          Conecte sua conta pelo Open Finance e os gastos e entradas viram lançamentos sozinhos. Pagamento de fatura,
+          transferência entre suas contas e investimentos ficam de fora.
+        </p>
+        {#each banks as bank (bank.itemId)}
+          <div class="bank">
+            <div>
+              <strong>{bank.connectorName}</strong>
+              <span class="hint" class:expense={needsReconnect(bank.status)}>
+                {bankStatusLabel(bank.status)}{bank.lastSyncedAt ? ` · importado em ${dateTime.format(bank.lastSyncedAt)}` : ''}
+              </span>
+            </div>
+            <div class="buttons">
+              {#if needsReconnect(bank.status)}
+                <button type="button" class="small" onclick={() => connect(bank.itemId)} disabled={busy}><Icon name="key" /> Reconectar</button>
+              {:else}
+                <button type="button" class="secondary small" onclick={() => refreshBank(bank)} disabled={busy}><Icon name="refresh" /> Atualizar</button>
+              {/if}
+              <button type="button" class="secondary small" onclick={() => disconnectBank(bank)} disabled={busy} aria-label={`Desconectar ${bank.connectorName}`}><Icon name="trash" /></button>
+            </div>
+          </div>
+        {/each}
+        <button type="button" onclick={() => connect()} disabled={busy}><Icon name="plus" /> Conectar banco</button>
+        {#if bankMessage}<p class="hint" role="status">{bankMessage}</p>{/if}
+      </section>
+    {/if}
+
     <section class="card danger">
       <h3>Excluir conta</h3>
       <p class="hint">Apaga para sempre seus dados no servidor e neste navegador.</p>
@@ -215,6 +299,22 @@
     font-size: 1.2rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
+  }
+  .bank {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .bank > div:first-child {
+    display: flex;
+    flex-direction: column;
+  }
+  .bank .buttons {
+    margin-top: 0;
   }
   .buttons {
     display: flex;
