@@ -76,6 +76,14 @@ fixtures/         casos das regras do jogo (cópia dos fixtures do app)
   gastar menos que no mês passado. Mudam o rosto em `Pet.svelte` e a fala do balão; tocar no bichinho dispensa.
   A mesma lógica e o mesmo desenho existem no app (`PetReaction.swift`, `PetView.swift`): mude os dois juntos.
   Em desenvolvimento, `?reacao=startled|worried|celebrating|proud` força uma reação para ver o desenho.
+- **Contas fixas sugeridas** (`src/lib/billSuggestions.ts`): na aba Contas, pagamentos que se repetem todo mês nos
+  lançamentos viram sugestões ("Adicionar" ou "Ignorar"; as ignoradas ficam em `myapp.billIgnored`).
+  - Agrupa por quem recebeu, só com as letras (o mesmo pagamento muda de título entre meses e bancos).
+  - Pelo menos 3 meses nos últimos 6, até 1,5 vez por mês, visto nos últimos 62 dias, valor estável
+    (até 25% de variação em contas, 12% no resto, 3% em lazer). Mercado e transporte nunca entram.
+  - A conta criada guarda `match` e os meses já pagos. Depois de cada sincronização, `syncBillPayments` marca como
+    pagos os meses em que o pagamento chegou do banco, sem criar lançamento.
+  - O app ainda não conhece `match`: se a conta for editada lá, perde a ligação.
 - Sair da conta mantém os dados no navegador. Excluir a conta apaga os dados no servidor e no navegador.
 - O desenho do bichinho em `Pet.svelte` reproduz `PetView.swift`, do app, com as mesmas frações. As formas ficam em `src/lib/pet.ts`.
   Ao mudar a arte no app, mude no site também. O Filhote (bolinha redonda sem partes extras) continua intocável.

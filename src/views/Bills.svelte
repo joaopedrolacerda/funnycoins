@@ -3,7 +3,8 @@
   import Icon from '../components/Icon.svelte';
   import Bar from '../components/Bar.svelte';
   import { app } from '../lib/app.svelte';
-  import { payBill } from '../lib/actions';
+  import { addSuggestedBill, payBill } from '../lib/actions';
+  import { suggestBills, type BillSuggestion, type MatchedBill } from '../lib/billSuggestions';
   import type { Snapshot } from '../lib/game';
   import { brl } from '../lib/money';
 
@@ -16,6 +17,34 @@
       .map((bill, index) => ({ bill, status: snapshot.billStatus[index] ?? { isPaid: false, isOverdue: false } }))
       .toSorted((a, b) => a.bill.data.dueDay - b.bill.data.dueDay),
   );
+  // Sugestões: pagamentos que se repetem todo mês nos lançamentos (os dos bancos, principalmente).
+  const IGNORED_KEY = 'myapp.billIgnored';
+  function readIgnored(): string[] {
+    try {
+      return JSON.parse(localStorage.getItem(IGNORED_KEY) ?? '[]');
+    } catch {
+      return [];
+    }
+  }
+  let ignored = $state<string[]>(readIgnored());
+  const suggestions = $derived(
+    suggestBills(
+      app.store.active('cashEntry').map((record) => record.data),
+      app.store.active('bill').map((record) => record.data as MatchedBill),
+      Date.now(),
+      ignored,
+    ),
+  );
+
+  function ignore(suggestion: BillSuggestion) {
+    ignored = [...ignored, suggestion.key];
+    try {
+      localStorage.setItem(IGNORED_KEY, JSON.stringify(ignored));
+    } catch {
+      // Sem armazenamento: a sugestão volta ao recarregar.
+    }
+  }
+
   const monthTotal = $derived(bills.reduce((sum, { bill }) => sum + bill.data.amountCents, 0));
   const paidTotal = $derived(
     bills.filter(({ status }) => status.isPaid).reduce((sum, { bill }) => sum + bill.data.amountCents, 0),
@@ -35,10 +64,38 @@
     </section>
   {/if}
 
+  {#if suggestions.length > 0}
+    <section class="card suggestions">
+      <h3><Icon name="sparkles" /> Encontrei nos seus lançamentos</h3>
+      <p class="hint">
+        Pagamentos que se repetem todo mês. Adicione os que são contas fixas: eles já entram com os meses pagos e se
+        marcam sozinhos quando o pagamento chegar do banco.
+      </p>
+      <ul class="list">
+        {#each suggestions as suggestion (suggestion.key)}
+          <li>
+            <div class="grow">
+              <div>{suggestion.name}</div>
+              <small class="hint">
+                {brl(suggestion.amountCents)} · até o dia {suggestion.dueDay} · {suggestion.paidMonths.length} meses seguidos
+              </small>
+            </div>
+            <button type="button" class="small" onclick={() => addSuggestedBill(app.store, suggestion)}>Adicionar</button>
+            <button type="button" class="small secondary" onclick={() => ignore(suggestion)}>Ignorar</button>
+          </li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
+
   <section class="card">
     <h3>Contas fixas</h3>
     {#if bills.length === 0}
-      <p class="hint">Cadastre aluguel, luz, internet e outras contas. Pagar em dia rende XP.</p>
+      <p class="hint">
+        {suggestions.length > 0
+          ? 'Adicione as sugestões acima ou cadastre aluguel, luz, internet e outras contas. Pagar em dia rende XP.'
+          : 'Cadastre aluguel, luz, internet e outras contas. Pagar em dia rende XP.'}
+      </p>
     {/if}
     <ul class="list">
       {#each bills as { bill, status } (bill.id)}
@@ -65,6 +122,9 @@
 </div>
 
 <style>
+  .suggestions li {
+    gap: 8px;
+  }
   .due {
     display: grid;
     justify-items: end;

@@ -2,6 +2,7 @@
 
 import { computeGainPlan, gameInput, type GainPlan } from './game';
 import { monthKey } from './dates';
+import { newPaidMonths, type BillSuggestion, type MatchedBill } from './billSuggestions';
 import type { ProfileData } from './records';
 import type { RecordStore } from './store.svelte';
 
@@ -68,6 +69,38 @@ export function payBill(store: RecordStore, billId: string, now = Date.now()): v
   if (data.paidMonths.includes(key)) return;
   store.update<'bill'>(billId, (current) => ({ ...current, paidMonths: [...current.paidMonths, key] }));
   store.insert('cashEntry', { title: data.name, amountCents: data.amountCents, date: now, kind: 'expense', category: 'bills' });
+}
+
+/**
+ * Cria a conta a partir de um pagamento repetido nos lançamentos. Já nasce com os meses pagos e com `match`,
+ * para os próximos pagamentos do banco a marcarem sozinhos.
+ */
+export function addSuggestedBill(store: RecordStore, suggestion: BillSuggestion, now = Date.now()): void {
+  const bill: MatchedBill = {
+    name: suggestion.name,
+    amountCents: suggestion.amountCents,
+    dueDay: clamp(suggestion.dueDay, 1, 31),
+    paidMonths: suggestion.paidMonths,
+    createdAt: now,
+    match: suggestion.key,
+  };
+  store.insert('bill', bill);
+}
+
+/**
+ * Marca como pagas as contas com `match` nos meses em que o pagamento chegou do banco.
+ * Não cria lançamento (o do banco já existe). Devolve quantas contas mudaram.
+ */
+export function syncBillPayments(store: RecordStore): number {
+  const entries = store.active('cashEntry').map((record) => record.data);
+  let changed = 0;
+  for (const bill of store.active('bill')) {
+    const months = newPaidMonths(bill.data as MatchedBill, entries);
+    if (months.length === 0) continue;
+    store.update<'bill'>(bill.id, (current) => ({ ...current, paidMonths: [...current.paidMonths, ...months].sort() }));
+    changed += 1;
+  }
+  return changed;
 }
 
 /** Depósito (positivo) ou retirada (negativo). Retirada não passa do saldo. */

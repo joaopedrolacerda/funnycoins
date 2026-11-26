@@ -4,6 +4,7 @@ import { api, ApiError, type Session } from './api';
 import { computeSnapshot, gameInput, type Snapshot } from './game';
 import { RecordStore } from './store.svelte';
 import { SyncState, syncOnce } from './sync';
+import { syncBillPayments } from './actions';
 
 const SESSION_KEY = 'myapp.session';
 
@@ -62,6 +63,8 @@ class AppState {
     this.syncStatus = 'syncing';
     try {
       const summary = await syncOnce(this.store, this.syncState, (body) => api.sync(session.token, body));
+      // Pagamentos que chegaram dos bancos marcam as contas ligadas a eles (a mudança volta na próxima sincronização).
+      if (summary.applied > 0) syncBillPayments(this.store);
       this.syncStatus = 'ok';
       this.lastSyncAt = Date.now();
       this.syncMessage =
