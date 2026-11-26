@@ -3,6 +3,10 @@
   import Icon from '../components/Icon.svelte';
   import Pet from '../components/Pet.svelte';
   import Bar from '../components/Bar.svelte';
+  import FlowChart from '../components/FlowChart.svelte';
+  import CategoryChart from '../components/CategoryChart.svelte';
+  import { app } from '../lib/app.svelte';
+  import { expensesByCategory, monthlyFlow } from '../lib/charts';
   import type { Snapshot } from '../lib/game';
   import { catalog } from '../lib/game';
   import { pct } from '../lib/money';
@@ -36,6 +40,14 @@
     return `Último registro há ${days} dias`;
   });
 
+  // Gráficos: somas dos lançamentos (os importados dos bancos também).
+  const entries = $derived(app.store.active('cashEntry').map((record) => record.data));
+  const flow = $derived(monthlyFlow(entries, Date.now()));
+  const slices = $derived(expensesByCategory(entries, Date.now()));
+  const monthName = new Intl.DateTimeFormat('pt-BR', { month: 'long' }).format(Date.now());
+  const categoryTitle = (id: string) =>
+    id === 'rest' ? 'Demais categorias' : (catalog().categories.find((item) => item.id === id)?.title ?? id);
+
   const needs = $derived([
     { title: 'Fome', icon: 'utensils' as const, value: snapshot.petNeeds.hunger, color: 'var(--orange)', detail: hungerDetail },
     { title: 'Proteção', icon: 'shield' as const, value: snapshot.petNeeds.protection, color: 'var(--green)', detail: 'Cresce com a reserva de emergência' },
@@ -57,7 +69,7 @@
   <button type="button" class="pet-button" onclick={poke} aria-label="Toque para ouvir uma dica">
     {#key jumps}
       <div class:jump={jumps > 0}>
-        <Pet stage={snapshot.petStage} mood={snapshot.petMood} color={petColor} size={230} />
+        <Pet stage={snapshot.petStage} mood={snapshot.petMood} color={petColor} size={170} />
       </div>
     {/key}
   </button>
@@ -92,6 +104,22 @@
       </button>
     {/if}
   </div>
+
+  {#if entries.length > 0}
+    <section class="card">
+      <h3>Últimos 6 meses</h3>
+      <FlowChart months={flow} />
+    </section>
+
+    <section class="card">
+      <h3>Gastos de {monthName}</h3>
+      {#if slices.length > 0}
+        <CategoryChart {slices} title={categoryTitle} />
+      {:else}
+        <p class="hint">Nenhum gasto registrado este mês.</p>
+      {/if}
+    </section>
+  {/if}
 </div>
 
 <style>
@@ -142,7 +170,7 @@
     background: none;
     padding: 0;
     /* Orelhas e coroa passam do quadro do desenho: espaço para não encostar no balão. */
-    margin: 28px auto 0;
+    margin: 20px auto 0;
   }
   .jump {
     animation: jump 0.58s;

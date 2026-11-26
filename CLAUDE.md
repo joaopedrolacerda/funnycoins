@@ -51,7 +51,7 @@ Os dois precisam ficar iguais: ao mudar um, copie para o outro.
 ```
 src/lib/          lógica testável: store, sync, api, game (ponte WASM), actions, money, dates, pet
 src/lib/rules/pkg WASM das regras (gerado, no git)
-src/components/   Pet (bichinho em SVG), Icon, CurrencyInput, Modal, Ring, Bar, StepDots
+src/components/   Pet (bichinho em SVG), Icon, CurrencyInput, Modal, Ring, Bar, StepDots, FlowChart, CategoryChart
 src/views/        PetHome, Journey, CashFlow, Bills, Investments, Account
 src/forms/        ProfileForm, GainWizard, EntryForm, BillForm, ReserveForm, InvestmentForm
 fixtures/         casos das regras do jogo (cópia dos fixtures do app)
@@ -67,6 +67,9 @@ fixtures/         casos das regras do jogo (cópia dos fixtures do app)
   - `POST /v1/auth/code` entra com o código. Aceita minúsculas, espaços e hífens.
   - O site guarda o código junto da sessão, no `localStorage`, para mostrá-lo na aba Conta.
   - O formato fica em `src/lib/accountCode.ts` e precisa ser igual ao de `rust/backend/src/auth.rs`, no repositório do backend.
+- Gráficos na casa do bichinho (`PetHome`): entradas e saídas dos últimos 6 meses (`FlowChart`) e gastos do mês por
+  categoria (`CategoryChart`). As somas ficam em `src/lib/charts.ts`, com testes. Cores azul (entradas) e laranja
+  (saídas) validadas para daltonismo, em claro e escuro; não use verde e vermelho juntos em gráfico.
 - Sair da conta mantém os dados no navegador. Excluir a conta apaga os dados no servidor e no navegador.
 - O desenho do bichinho em `Pet.svelte` reproduz `PetView.swift`, do app, com as mesmas frações. As formas ficam em `src/lib/pet.ts`.
   Ao mudar a arte no app, mude no site também. O Filhote (bolinha redonda sem partes extras) continua intocável.
