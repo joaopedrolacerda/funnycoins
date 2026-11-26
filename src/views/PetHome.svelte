@@ -199,21 +199,33 @@
     display: flex;
     gap: 12px;
   }
+  /* Compactos: ícone ao lado do texto. */
   .action {
     flex: 1;
     display: grid;
-    gap: 4px;
-    justify-items: center;
-    padding: 14px;
-    border-radius: 18px;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto auto;
+    column-gap: 10px;
+    align-items: center;
+    text-align: left;
+    padding: 8px 14px;
+    border-radius: 14px;
     color: white;
     background: linear-gradient(color-mix(in srgb, var(--tint) 80%, white), var(--tint));
   }
   .emoji {
-    font-size: 1.5rem;
+    grid-row: 1 / 3;
+    font-size: 1.15rem;
+    display: flex;
+  }
+  .action strong {
+    font-size: 0.95rem;
+    line-height: 1.2;
   }
   small {
     opacity: 0.85;
+    font-size: 0.75rem;
+    line-height: 1.2;
   }
   @media (prefers-reduced-motion: reduce) {
     .jump,
