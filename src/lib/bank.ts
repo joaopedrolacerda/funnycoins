@@ -15,6 +15,8 @@ export interface BankItem {
 export interface ImportSummary {
   created: number;
   updated: number;
+  /** Já importados que uma regra nova passou a deixar de fora (ex.: pagamento de fatura). */
+  removed?: number;
 }
 
 export interface BankApi {
@@ -67,12 +69,14 @@ export function needsReconnect(status: string): boolean {
   return ['LOGIN_ERROR', 'WAITING_USER_INPUT', 'WAITING_USER_ACTION', 'OUTDATED'].includes(status);
 }
 
-export function importMessage({ created, updated }: ImportSummary): string {
-  if (created === 0 && updated === 0) return 'Nenhuma transação nova.';
+export function importMessage({ created, updated, removed = 0 }: ImportSummary): string {
+  if (created === 0 && updated === 0 && removed === 0) return 'Nenhuma transação nova.';
   const parts: string[] = [];
   if (created > 0) parts.push(created === 1 ? '1 lançamento novo' : `${created} lançamentos novos`);
   if (updated > 0) parts.push(updated === 1 ? '1 atualizado' : `${updated} atualizados`);
-  return `${parts.join(' e ')}.`;
+  if (removed > 0) parts.push(removed === 1 ? '1 removido' : `${removed} removidos`);
+  const last = parts.pop();
+  return `${parts.length ? `${parts.join(', ')} e ` : ''}${last}.`;
 }
 
 /** Widget real da Pluggy, carregado só quando a pessoa clica (o SDK não entra no pacote principal). */
