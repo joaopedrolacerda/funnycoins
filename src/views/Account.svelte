@@ -3,7 +3,7 @@
   import Icon from '../components/Icon.svelte';
   import { app } from '../lib/app.svelte';
   import { api, ApiError, bankApi } from '../lib/api';
-  import { bankStatusLabel, connectBank, importMessage, needsReconnect, openPluggyWidget, type BankItem } from '../lib/bank';
+  import { bankStatusLabel, bankTitle, connectBank, importMessage, needsReconnect, openPluggyWidget, type BankItem } from '../lib/bank';
   import { formatCodeInput, isCompleteCode } from '../lib/accountCode';
 
   const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
@@ -109,7 +109,7 @@
     bankMessage = '';
     void run(async () => {
       const result = await connectBank(bankApi(session.token), openPluggyWidget, () => app.syncNow(), updateItem);
-      if (result) bankMessage = `${result.item.connectorName} conectado. ${importMessage(result.imported)}`;
+      if (result) bankMessage = `${bankTitle(result.item).name} conectado. ${importMessage(result.imported)}`;
       await loadBanks(session.token);
     });
   }
@@ -121,7 +121,7 @@
     void run(async () => {
       const result = await api.refreshBankItem(session.token, bank.itemId);
       await app.syncNow();
-      bankMessage = `${bank.connectorName}: ${importMessage(result.imported)}`;
+      bankMessage = `${bankTitle(bank).name}: ${importMessage(result.imported)}`;
       await loadBanks(session.token);
     });
   }
@@ -129,11 +129,11 @@
   function disconnectBank(bank: BankItem) {
     const session = app.session;
     if (!session) return;
-    const ok = confirm(`Desconectar ${bank.connectorName}? Os lançamentos já importados continuam aqui.`);
+    const ok = confirm(`Desconectar ${bankTitle(bank).name}? Os lançamentos já importados continuam aqui.`);
     if (!ok) return;
     void run(async () => {
       await api.deleteBankItem(session.token, bank.itemId);
-      bankMessage = `${bank.connectorName} desconectado.`;
+      bankMessage = `${bankTitle(bank).name} desconectado.`;
       await loadBanks(session.token);
     });
   }
@@ -248,7 +248,7 @@
         {#each banks as bank (bank.itemId)}
           <div class="bank">
             <div>
-              <strong>{bank.connectorName}</strong>
+              <strong>{bankTitle(bank).name}{#if bankTitle(bank).via}<span class="via"> · via {bankTitle(bank).via}</span>{/if}</strong>
               <span class="hint" class:expense={needsReconnect(bank.status)}>
                 {bankStatusLabel(bank.status)}{bank.lastSyncedAt ? ` · importado em ${dateTime.format(bank.lastSyncedAt)}` : ''}
               </span>
@@ -259,7 +259,7 @@
               {:else}
                 <button type="button" class="secondary small" onclick={() => refreshBank(bank)} disabled={busy}><Icon name="refresh" /> Atualizar</button>
               {/if}
-              <button type="button" class="secondary small" onclick={() => disconnectBank(bank)} disabled={busy} aria-label={`Desconectar ${bank.connectorName}`}><Icon name="trash" /></button>
+              <button type="button" class="secondary small" onclick={() => disconnectBank(bank)} disabled={busy} aria-label={`Desconectar ${bankTitle(bank).name}`}><Icon name="trash" /></button>
             </div>
           </div>
         {/each}
@@ -312,6 +312,11 @@
   .bank > div:first-child {
     display: flex;
     flex-direction: column;
+  }
+  .via {
+    font-weight: 400;
+    color: var(--muted);
+    font-size: 0.9em;
   }
   .bank .buttons {
     margin-top: 0;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bankStatusLabel, connectBank, importMessage, needsReconnect, type BankApi, type BankItem } from './bank';
+import { bankStatusLabel, bankTitle, connectBank, importMessage, needsReconnect, type BankApi, type BankItem } from './bank';
 
 const item: BankItem = { itemId: 'item-1', connectorName: 'Pluggy Bank', status: 'UPDATED', lastSyncedAt: 1 };
 
@@ -58,6 +58,12 @@ describe('textos', () => {
     expect(importMessage({ created: 0, updated: 0 })).toBe('Nenhuma transação nova.');
     expect(importMessage({ created: 1, updated: 0 })).toBe('1 lançamento novo.');
     expect(importMessage({ created: 12, updated: 2 })).toBe('12 lançamentos novos e 2 atualizados.');
+  });
+
+  it('mostra o banco e o conector só quando são diferentes', () => {
+    expect(bankTitle({ ...item, connectorName: 'MeuPluggy', institution: 'Mercado Pago' })).toEqual({ name: 'Mercado Pago', via: 'MeuPluggy' });
+    expect(bankTitle({ ...item, institution: 'Pluggy Bank' })).toEqual({ name: 'Pluggy Bank', via: null });
+    expect(bankTitle({ ...item, institution: null })).toEqual({ name: 'Pluggy Bank', via: null });
   });
 
   it('traduz a situação do banco', () => {

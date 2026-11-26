@@ -5,6 +5,8 @@
 export interface BankItem {
   itemId: string;
   connectorName: string;
+  /** Banco de verdade, tirado das contas (no MeuPluggy o conector não diz o banco). */
+  institution?: string | null;
   status: string;
   /** Milissegundos. `null` antes da primeira importação. */
   lastSyncedAt: number | null;
@@ -39,6 +41,12 @@ export async function connectBank(
   const result = await api.registerItem(itemId);
   await sync();
   return result;
+}
+
+/** Nome para mostrar: o banco, e o conector só quando é diferente (ex.: "Mercado Pago" via "MeuPluggy"). */
+export function bankTitle(bank: BankItem): { name: string; via: string | null } {
+  const name = bank.institution?.trim() || bank.connectorName;
+  return { name, via: name === bank.connectorName ? null : bank.connectorName };
 }
 
 const statusLabels: Record<string, string> = {
