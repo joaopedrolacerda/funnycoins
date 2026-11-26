@@ -71,6 +71,11 @@ fixtures/         casos das regras do jogo (cópia dos fixtures do app)
   gastos do mês por categoria (`CategoryChart`), quanto sobrou por mês (`NetChart`) e entradas e saídas dos últimos
   6 meses (`FlowChart`). As somas ficam em `src/lib/charts.ts`, com testes. Cores azul (entradas) e laranja
   (saídas) validadas para daltonismo, em claro e escuro; não use verde e vermelho juntos em gráfico.
+- **Reações do bichinho** (`src/lib/reactions.ts`): camada passageira por cima do humor do jogo, que não muda as regras.
+  Susto com gasto grande recente, preocupação com o ritmo do mês, festa com salário ou entrada grande, orgulho por
+  gastar menos que no mês passado. Mudam o rosto em `Pet.svelte` e a fala do balão; tocar no bichinho dispensa.
+  A mesma lógica e o mesmo desenho existem no app (`PetReaction.swift`, `PetView.swift`): mude os dois juntos.
+  Em desenvolvimento, `?reacao=startled|worried|celebrating|proud` força uma reação para ver o desenho.
 - Sair da conta mantém os dados no navegador. Excluir a conta apaga os dados no servidor e no navegador.
 - O desenho do bichinho em `Pet.svelte` reproduz `PetView.swift`, do app, com as mesmas frações. As formas ficam em `src/lib/pet.ts`.
   Ao mudar a arte no app, mude no site também. O Filhote (bolinha redonda sem partes extras) continua intocável.

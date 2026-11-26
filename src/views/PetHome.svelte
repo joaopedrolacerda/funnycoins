@@ -9,6 +9,7 @@
   import NetChart from '../components/NetChart.svelte';
   import { app } from '../lib/app.svelte';
   import { expensesByCategory, monthPace, monthlyFlow } from '../lib/charts';
+  import { petReaction, reactionTitle } from '../lib/reactions';
   import type { Snapshot } from '../lib/game';
   import { catalog } from '../lib/game';
   import { pct } from '../lib/money';
@@ -28,7 +29,43 @@
   let tip = $state<string | null>(null);
   let jumps = $state(0);
 
+  // Reação passageira ao dinheiro (susto, preocupação, festa, orgulho). Tocar no bichinho dispensa a reação;
+  // ela só volta com um motivo novo. A chave dispensada fica neste navegador.
+  const SEEN_KEY = 'myapp.reactionSeen';
+  function readSeen(): string | null {
+    try {
+      return localStorage.getItem(SEEN_KEY);
+    } catch {
+      return null;
+    }
+  }
+  let seen = $state(readSeen());
+  const candidate = $derived.by(() => {
+    if (snapshot.petStage === 'egg') return null;
+    const list = app.store.active('cashEntry').map((record) => ({ id: record.id, ...record.data }));
+    return petReaction(list, Date.now(), app.store.profile?.data.monthlyEssentialCostCents ?? 0);
+  });
+  // Só em desenvolvimento: ?reacao=startled|worried|celebrating|proud força uma reação para ver o desenho.
+  const forced = import.meta.env.DEV ? new URLSearchParams(location.search).get('reacao') : null;
+  const reaction = $derived(
+    forced && forced in reactionTitle
+      ? { kind: forced as keyof typeof reactionTitle, message: `(teste) ${reactionTitle[forced as keyof typeof reactionTitle]}`, key: 'teste' }
+      : candidate && candidate.key !== seen
+        ? candidate
+        : null,
+  );
+
   function poke() {
+    if (reaction) {
+      // Guarda a chave antes: ao mudar `seen`, `reaction` já vira null.
+      const key = reaction.key;
+      seen = key;
+      try {
+        localStorage.setItem(SEEN_KEY, key);
+      } catch {
+        // Sem armazenamento: a reação volta ao recarregar, sem problema.
+      }
+    }
     jumps += 1;
     const tips = catalog().tips.filter((item) => item !== tip);
     tip = tips[Math.floor(Math.random() * tips.length)] ?? null;
@@ -51,6 +88,8 @@
   const categoryTitle = (id: string) =>
     id === 'rest' ? 'Demais categorias' : (catalog().categories.find((item) => item.id === id)?.title ?? id);
 
+  const reactionIcon = { startled: 'alert', worried: 'cloudRain', celebrating: 'party', proud: 'trophy' } as const;
+
   const needs = $derived([
     { title: 'Fome', icon: 'utensils' as const, value: snapshot.petNeeds.hunger, color: 'var(--orange)', detail: hungerDetail },
     { title: 'Proteção', icon: 'shield' as const, value: snapshot.petNeeds.protection, color: 'var(--green)', detail: 'Cresce com a reserva de emergência' },
@@ -61,18 +100,24 @@
 <div class="page">
   <div class="header">
     <span class="badge" style="background: color-mix(in srgb, {petColors[petColor]} 20%, transparent)"><Icon name="sparkles" /> {stageTitle[snapshot.petStage]}</span>
-    <span class="mood"><Icon name={moodIcon[snapshot.petMood] ?? 'smile'} /> {moodTitle[snapshot.petMood]}</span>
+    <span class="mood">
+      {#if reaction}
+        <Icon name={reactionIcon[reaction.kind]} /> {reactionTitle[reaction.kind]}
+      {:else}
+        <Icon name={moodIcon[snapshot.petMood] ?? 'smile'} /> {moodTitle[snapshot.petMood]}
+      {/if}
+    </span>
     <button type="button" class="secondary small" onclick={oncustomize}><Icon name="palette" /> Personalizar</button>
   </div>
 
   {#key tip}
-    <p class="bubble" aria-live="polite">{tip ?? snapshot.petMessage}</p>
+    <p class="bubble" aria-live="polite">{tip ?? reaction?.message ?? snapshot.petMessage}</p>
   {/key}
 
   <button type="button" class="pet-button" onclick={poke} aria-label="Toque para ouvir uma dica">
     {#key jumps}
-      <div class:jump={jumps > 0}>
-        <Pet stage={snapshot.petStage} mood={snapshot.petMood} color={petColor} size={170} />
+      <div class:jump={jumps > 0} class="react-{reaction?.kind ?? 'none'}">
+        <Pet stage={snapshot.petStage} mood={snapshot.petMood} color={petColor} size={170} reaction={reaction?.kind} />
       </div>
     {/key}
   </button>
@@ -240,9 +285,45 @@
     font-size: 0.75rem;
     line-height: 1.2;
   }
+  /* Movimento de cada reação. */
+  .react-celebrating {
+    animation: hop 0.6s ease-in-out 3;
+  }
+  .react-startled {
+    animation: shake 0.5s ease-in-out 1;
+  }
+  .react-worried {
+    animation: sway 2.4s ease-in-out infinite;
+  }
+  @keyframes hop {
+    50% {
+      translate: 0 -14px;
+    }
+  }
+  @keyframes shake {
+    20%,
+    60% {
+      translate: -6px 0;
+    }
+    40%,
+    80% {
+      translate: 6px 0;
+    }
+  }
+  @keyframes sway {
+    25% {
+      rotate: -3deg;
+    }
+    75% {
+      rotate: 3deg;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     .jump,
-    .bubble {
+    .bubble,
+    .react-celebrating,
+    .react-startled,
+    .react-worried {
       animation: none;
     }
   }

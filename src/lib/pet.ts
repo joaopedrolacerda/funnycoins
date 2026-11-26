@@ -133,7 +133,15 @@ export const petColors: Record<string, string> = {
   purple: '#af52de',
 };
 
-export const systemColors = { yellow: '#ffcc00', orange: '#ff9500', gray: '#8e8e93', pink: '#ff2d55', green: '#34c759' };
+export const systemColors = {
+  yellow: '#ffcc00',
+  orange: '#ff9500',
+  gray: '#8e8e93',
+  pink: '#ff2d55',
+  green: '#34c759',
+  blue: '#007aff',
+  teal: '#30b0c7',
+};
 
 /** Mistura duas cores em hexadecimal, como `Color.mix(with:by:)`. */
 export function mix(from: string, to: string, amount: number): string {

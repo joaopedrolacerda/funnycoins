@@ -1,6 +1,7 @@
 <script lang="ts">
   // O bichinho em SVG. Mesmo desenho de PetView.swift: as medidas são frações do tamanho.
   import type { PetMood, PetStage } from '../lib/game';
+  import { reactionTitle, type PetReactionKind } from '../lib/reactions';
   import {
     appearance,
     babyAppearance,
@@ -21,9 +22,11 @@
     size?: number;
     /** Desligue em tamanhos pequenos para economizar animações. */
     animated?: boolean;
+    /** Reação passageira (por cima do humor): muda o rosto e põe um enfeite. Igual a PetView.swift. */
+    reaction?: PetReactionKind | null;
   }
 
-  let { stage, mood, color, size = 200, animated = true }: Props = $props();
+  let { stage, mood, color, size = 200, animated = true, reaction = null }: Props = $props();
 
   const uid = $props.id();
   const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -46,7 +49,16 @@
   const faceH = $derived(eyeH + 0.05 + 0.07);
   const eyesY = $derived(faceY - faceH / 2 + eyeH / 2);
   const mouthY = $derived(faceY + faceH / 2 - 0.035);
-  const curve = $derived(mouthCurve[mood] ?? 0);
+  const curve = $derived(reaction === 'proud' ? 1 : (mouthCurve[mood] ?? 0));
+  const closedEyes = $derived(reaction === 'celebrating' || reaction === 'proud');
+  const cheeks = $derived(mood === 'happy' || closedEyes);
+  const confetti = [
+    { x: -0.36, y: -0.28, c: systemColors.yellow, r: 20 },
+    { x: 0.34, y: -0.32, c: systemColors.pink, r: -25 },
+    { x: -0.3, y: -0.05, c: systemColors.blue, r: 40 },
+    { x: 0.38, y: -0.08, c: systemColors.orange, r: -10 },
+    { x: 0.02, y: -0.42, c: systemColors.green, r: 15 },
+  ];
 
   const earH = $derived(look.ears === 'long' ? 0.3 : 0.2);
 
@@ -115,7 +127,7 @@
   width={size}
   height={size}
   role="img"
-  aria-label="Bichinho {stageTitle[stage]}, {moodTitle[mood]}"
+  aria-label="Bichinho {stageTitle[stage]}, {reaction ? reactionTitle[reaction] : moodTitle[mood]}"
 >
   <defs>
     <linearGradient id="{uid}-body" x1="0" y1="0" x2="0" y2="1">
@@ -348,7 +360,31 @@
                 <!-- Rosto -->
                 {#each [-0.14, 0.14] as x (x)}
                   <g transform="translate({x} {eyesY})">
-                    {#if mood === 'sick'}
+                    {#if reaction === 'worried'}
+                      <!-- Sobrancelhas com o lado de dentro levantado -->
+                      <path
+                        d="M{x < 0 ? -0.045 : 0.045} {-eyeH / 2 - 0.025} L{x < 0 ? 0.04 : -0.04} {-eyeH / 2 - 0.06}"
+                        stroke="#000"
+                        stroke-opacity="0.7"
+                        stroke-width="0.02"
+                        stroke-linecap="round"
+                      />
+                    {/if}
+                    {#if closedEyes}
+                      <!-- Olhinhos fechados de alegria (^ ^) -->
+                      <path
+                        d="M-0.04 0.015 Q0 -0.045 0.04 0.015"
+                        fill="none"
+                        stroke="#000"
+                        stroke-opacity="0.8"
+                        stroke-width="0.024"
+                        stroke-linecap="round"
+                      />
+                    {:else if reaction === 'startled'}
+                      <!-- Olhos arregalados -->
+                      <circle r="0.052" fill="#000" opacity="0.8" />
+                      <circle cx="0.018" cy="-0.018" r="0.018" fill="#fff" />
+                    {:else if mood === 'sick' && !reaction}
                       <path
                         d="M-0.03 -0.03 L0.03 0.03 M0.03 -0.03 L-0.03 0.03"
                         stroke="#000"
@@ -375,13 +411,36 @@
                   </g>
                 {/each}
 
-                {#if mood === 'happy'}
+                {#if cheeks}
                   {#each [-0.215, 0.215] as x (x)}
                     <circle cx={x} cy={mouthY} r="0.035" fill={systemColors.pink} opacity="0.5" />
                   {/each}
                 {/if}
 
-                {#if mood === 'hungry'}
+                {#if reaction === 'celebrating'}
+                  <!-- Boca aberta de festa -->
+                  <path
+                    d="M-0.08 {mouthY - 0.025} Q0 {mouthY + 0.1} 0.08 {mouthY - 0.025}Z"
+                    fill="#000"
+                    opacity="0.75"
+                    stroke="#000"
+                    stroke-opacity="0.75"
+                    stroke-width="0.012"
+                    stroke-linejoin="round"
+                  />
+                {:else if reaction === 'startled'}
+                  <ellipse cx="0" cy={mouthY + 0.005} rx="0.03" ry="0.04" fill="#000" opacity="0.75" />
+                {:else if reaction === 'worried'}
+                  <!-- Boca tremida -->
+                  <path
+                    d="M-0.07 {mouthY} Q-0.035 {mouthY - 0.025} 0 {mouthY} Q0.035 {mouthY + 0.025} 0.07 {mouthY}"
+                    fill="none"
+                    stroke="#000"
+                    stroke-opacity="0.75"
+                    stroke-width="0.022"
+                    stroke-linecap="round"
+                  />
+                {:else if mood === 'hungry' && !reaction}
                   <ellipse cx="0" cy={mouthY} rx="0.045" ry="0.05" fill="#000" opacity="0.75" />
                 {:else}
                   <path
@@ -394,6 +453,31 @@
                   />
                 {/if}
               </g>
+
+              <!-- Enfeites da reação -->
+              {#if reaction === 'worried'}
+                <!-- Gota de suor -->
+                <path
+                  d="M0 -0.05 Q0.04 0.01 0 0.03 Q-0.04 0.01 0 -0.05Z"
+                  transform="translate({w / 2 - 0.03} {eyesY - 0.04})"
+                  fill={systemColors.teal}
+                  stroke="#fff"
+                  stroke-width="0.008"
+                  opacity="0.9"
+                />
+              {:else if reaction === 'startled'}
+                <!-- Ponto de exclamação -->
+                <g transform="translate({w / 2 - 0.02} {-h / 2 - 0.06}) rotate(12)">
+                  <rect x="-0.022" y="-0.11" width="0.044" height="0.095" rx="0.022" fill={systemColors.orange} />
+                  <circle cy="0.02" r="0.024" fill={systemColors.orange} />
+                </g>
+              {:else if reaction === 'proud'}
+                <path d={starPath(0.05)} transform="translate({w / 2 + 0.02} {-h / 2 + 0.02})" fill={systemColors.yellow}>
+                  {#if moving}
+                    <animate attributeName="opacity" values="1;0.4;1" dur="1.6s" repeatCount="indefinite" />
+                  {/if}
+                </path>
+              {/if}
 
               <!-- Enfeite que aparece conforme evolui -->
               {#if look.headAccessory === 'leaf'}
@@ -418,6 +502,24 @@
         </g>
       </g>
     </g>
+  {/if}
+  {#if reaction === 'celebrating'}
+    <!-- Confete da festa -->
+    {#each confetti as piece, index (index)}
+      <rect
+        x={piece.x - 0.018}
+        y={piece.y - 0.03}
+        width="0.036"
+        height="0.06"
+        rx="0.01"
+        fill={piece.c}
+        transform="rotate({piece.r} {piece.x} {piece.y})"
+      >
+        {#if moving}
+          <animate attributeName="opacity" values="1;0.3;1" dur="{1.2 + index * 0.2}s" repeatCount="indefinite" />
+        {/if}
+      </rect>
+    {/each}
   {/if}
 </svg>
 
