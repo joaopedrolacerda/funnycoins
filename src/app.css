@@ -1,24 +1,28 @@
 /* Visual do site, inspirado no app: cartões arredondados e cores do sistema da Apple. */
 
 :root {
+  /* Segue o aparelho; a aba Conta pode fixar claro ou escuro (src/lib/theme.ts). */
   color-scheme: light dark;
-  --bg: #f2f2f7;
-  --surface: #ffffff;
-  --surface-2: #ffffff;
-  --surface-3: #f2f2f7;
-  --text: #1c1c1e;
-  --muted: #6c6c70;
-  --border: rgb(60 60 67 / 0.15);
+  --bg: light-dark(#f2f2f7, #000000);
+  --surface: light-dark(#ffffff, #1c1c1e);
+  --surface-2: light-dark(#ffffff, #1c1c1e);
+  --surface-3: light-dark(#f2f2f7, #2c2c2e);
+  --text: light-dark(#1c1c1e, #f2f2f7);
+  --muted: light-dark(#6c6c70, #98989f);
+  --border: light-dark(rgb(60 60 67 / 0.15), rgb(84 84 88 / 0.6));
   --track: rgb(120 120 128 / 0.2);
   --muted-fill: rgb(120 120 128 / 0.3);
-  --accent: #007aff;
-  --green: #34c759;
-  --green-text: #248a3d;
-  --blue: #007aff;
-  --orange: #ff9500;
-  --pink: #ff2d55;
-  --red: #ff3b30;
-  --yellow: #ffcc00;
+  --accent: light-dark(#007aff, #0a84ff);
+  --green: light-dark(#34c759, #30d158);
+  --green-text: light-dark(#248a3d, #30d158);
+  --blue: light-dark(#007aff, #0a84ff);
+  --orange: light-dark(#ff9500, #ff9f0a);
+  --pink: light-dark(#ff2d55, #ff375f);
+  --red: light-dark(#ff3b30, #ff453a);
+  --yellow: light-dark(#ffcc00, #ffd60a);
+  /* Gráficos: azul para entradas e laranja para saídas, validados para daltonismo nos dois temas. */
+  --series-in: light-dark(#2a78d6, #3987e5);
+  --series-out: light-dark(#eb6834, #d95926);
   font-family:
     ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   background: var(--bg);
@@ -26,24 +30,11 @@
   -webkit-font-smoothing: antialiased;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #000000;
-    --surface: #1c1c1e;
-    --surface-2: #1c1c1e;
-    --surface-3: #2c2c2e;
-    --text: #f2f2f7;
-    --muted: #98989f;
-    --border: rgb(84 84 88 / 0.6);
-    --accent: #0a84ff;
-    --green: #30d158;
-    --green-text: #30d158;
-    --blue: #0a84ff;
-    --orange: #ff9f0a;
-    --pink: #ff375f;
-    --red: #ff453a;
-    --yellow: #ffd60a;
-  }
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 body {

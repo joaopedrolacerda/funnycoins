@@ -5,6 +5,7 @@
   import { api, ApiError, bankApi } from '../lib/api';
   import { bankStatusLabel, bankTitle, connectBank, importMessage, needsReconnect, openPluggyWidget, type BankItem } from '../lib/bank';
   import { formatCodeInput, isCompleteCode } from '../lib/accountCode';
+  import { loadTheme, saveTheme, THEMES, type Theme } from '../lib/theme';
 
   const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
   const devLogin = import.meta.env.DEV || import.meta.env.VITE_DEV_LOGIN === 'true';
@@ -17,6 +18,12 @@
   let busy = $state(false);
   let error = $state('');
   let googleButton = $state<HTMLDivElement>();
+  let theme = $state<Theme>(loadTheme(localStorage));
+
+  function chooseTheme(value: Theme) {
+    theme = value;
+    saveTheme(localStorage, document.documentElement, value);
+  }
 
   async function run(task: () => Promise<void>) {
     busy = true;
@@ -172,6 +179,21 @@
     {/if}
   </section>
 
+  <section class="card">
+    <h3>Aparência</h3>
+    <div class="segmented" role="radiogroup" aria-label="Tema">
+      {#each THEMES as option (option.value)}
+        <button
+          type="button"
+          role="radio"
+          aria-checked={theme === option.value}
+          class:selected={theme === option.value}
+          onclick={() => chooseTheme(option.value)}>{option.label}</button>
+      {/each}
+    </div>
+    {#if theme === 'system'}<p class="hint">Segue o tema do seu aparelho.</p>{/if}
+  </section>
+
   {#if app.session?.code}
     <section class="card code-card" class:highlight={justCreated}>
       <h3><Icon name="key" /> Seu código de acesso</h3>
@@ -279,6 +301,25 @@
 </div>
 
 <style>
+  .segmented {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 12px;
+    background: var(--track);
+  }
+  .segmented button {
+    flex: 1;
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text);
+    font-weight: 600;
+  }
+  .segmented button.selected {
+    background: var(--surface);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
+  }
   .code-card.highlight {
     outline: 2px solid var(--accent);
   }

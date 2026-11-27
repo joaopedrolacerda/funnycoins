@@ -90,14 +90,8 @@
 <style>
   /* Azul quando sobra, laranja quando falta: as mesmas cores de entradas e saídas, validadas para daltonismo. */
   .net {
-    --series-up: #2a78d6;
-    --series-down: #eb6834;
-  }
-  @media (prefers-color-scheme: dark) {
-    .net {
-      --series-up: #3987e5;
-      --series-down: #d95926;
-    }
+    --series-up: var(--series-in);
+    --series-down: var(--series-out);
   }
   .legend {
     display: flex;

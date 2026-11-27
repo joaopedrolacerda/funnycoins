@@ -102,13 +102,8 @@
 <style>
   /* "Este mês" no laranja das saídas (são gastos); o mês passado é só referência, em cinza tracejado. */
   .pace {
-    --series-current: #eb6834;
+    --series-current: var(--series-out);
     --series-previous: var(--muted);
-  }
-  @media (prefers-color-scheme: dark) {
-    .pace {
-      --series-current: #d95926;
-    }
   }
   .summary {
     margin: 0 0 8px;

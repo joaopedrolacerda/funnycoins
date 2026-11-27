@@ -95,15 +95,9 @@
 <style>
   /* Cores validadas para daltonismo e contraste (azul e laranja da paleta de referência), em claro e escuro. */
   .flow-chart {
-    --series-income: #2a78d6;
-    --series-expense: #eb6834;
+    --series-income: var(--series-in);
+    --series-expense: var(--series-out);
     position: relative;
-  }
-  @media (prefers-color-scheme: dark) {
-    .flow-chart {
-      --series-income: #3987e5;
-      --series-expense: #d95926;
-    }
   }
   .legend {
     display: flex;

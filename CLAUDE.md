@@ -84,6 +84,11 @@ fixtures/         casos das regras do jogo (cópia dos fixtures do app)
   - A conta criada guarda `match` e os meses já pagos. Depois de cada sincronização, `syncBillPayments` marca como
     pagos os meses em que o pagamento chegou do banco, sem criar lançamento.
   - O app ainda não conhece `match`: se a conta for editada lá, perde a ligação.
+- **Tema** (`src/lib/theme.ts`): Automático (segue o aparelho), Claro ou Escuro, na aba Conta, guardado em `myapp.theme`.
+  - As cores ficam em `app.css` com `light-dark()`; o tema escolhido só muda o `color-scheme` por `data-theme` no `<html>`.
+    Não use `@media (prefers-color-scheme)`: ele ignora a escolha da pessoa. Cor nova com versão escura vai como `light-dark()`.
+  - Cores dos gráficos são globais: `--series-in` (azul) e `--series-out` (laranja).
+  - Um script no `index.html` aplica o tema salvo antes de desenhar, para não piscar.
 - Sair da conta mantém os dados no navegador. Excluir a conta apaga os dados no servidor e no navegador.
 - O desenho do bichinho em `Pet.svelte` reproduz `PetView.swift`, do app, com as mesmas frações. As formas ficam em `src/lib/pet.ts`.
   Ao mudar a arte no app, mude no site também. O Filhote (bolinha redonda sem partes extras) continua intocável.

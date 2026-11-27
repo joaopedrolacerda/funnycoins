@@ -4,6 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f5c542" />
+    <script>
+      // Aplica o tema salvo antes de desenhar (ver src/lib/theme.ts).
+      try {
+        const theme = localStorage.getItem('myapp.theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
     <title>MyApp: finanças com seu bichinho</title>
   </head>
   <body>

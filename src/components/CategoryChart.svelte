@@ -24,17 +24,12 @@
 <style>
   /* Mesmo laranja das "Saídas" no gráfico do mês: a mesma coisa (gastos) tem sempre a mesma cor. */
   .category-chart {
-    --series-expense: #eb6834;
+    --series-expense: var(--series-out);
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
     gap: 10px;
-  }
-  @media (prefers-color-scheme: dark) {
-    .category-chart {
-      --series-expense: #d95926;
-    }
   }
   li {
     display: grid;
