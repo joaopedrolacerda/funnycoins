@@ -15,13 +15,26 @@
   import InvestmentForm from './forms/InvestmentForm.svelte';
   import Modal from './components/Modal.svelte';
   import Icon from './components/Icon.svelte';
+  import Toast from './components/Toast.svelte';
   import type { IconName } from './lib/icons';
+  import { loadTheme, saveTheme, type Theme } from './lib/theme';
 
   type Tab = 'pet' | 'journey' | 'flow' | 'bills' | 'investments' | 'account';
   type Sheet = 'gain' | 'expense' | 'bill' | 'deposit' | 'withdraw' | 'investment' | 'profile' | null;
 
   let tab = $state<Tab>('pet');
   let sheet = $state<Sheet>(null);
+  let theme = $state<Theme>(loadTheme(localStorage));
+
+  const isDark = $derived(
+    theme === 'dark' || (theme === 'system' && window.matchMedia?.('(prefers-color-scheme: dark)').matches),
+  );
+
+  function toggleTheme() {
+    const next: Theme = isDark ? 'light' : 'dark';
+    theme = next;
+    saveTheme(localStorage, document.documentElement, next);
+  }
 
   const profile = $derived(app.store.profile?.data);
   const snapshot = $derived(app.snapshot);
@@ -68,7 +81,27 @@
     </nav>
 
     <main>
-      <h1>{tabs.find((item) => item.id === tab)?.title}</h1>
+      <div class="top-bar">
+        <h1>{tabs.find((item) => item.id === tab)?.title}</h1>
+        <div class="top-actions">
+          {#if app.syncStatus === 'error'}
+            <button type="button" class="sync-pill error small" onclick={() => void app.syncNow()}>
+              <Icon name="alert" size="14px" /> Erro ao sincronizar
+            </button>
+          {:else if app.syncStatus === 'syncing'}
+            <span class="sync-pill hint"><Icon name="refresh" size="14px" /> Sincronizando…</span>
+          {/if}
+          <button
+            type="button"
+            class="icon-button"
+            onclick={toggleTheme}
+            aria-label={isDark ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
+            title={isDark ? 'Tema claro' : 'Tema escuro'}
+          >
+            <Icon name={isDark ? 'sun' : 'moon'} />
+          </button>
+        </div>
+      </div>
       {#if tab === 'pet'}
         <PetHome
           {snapshot}
@@ -115,6 +148,8 @@
   {/if}
 {/if}
 
+<Toast />
+
 <style>
   .onboarding {
     max-width: 600px;
@@ -133,6 +168,33 @@
     margin: 0 auto;
     padding: 16px 16px 24px;
     box-sizing: border-box;
+  }
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .top-bar h1 {
+    margin: 0;
+  }
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sync-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8rem;
+  }
+  .sync-pill.error {
+    background: color-mix(in srgb, var(--red) 15%, transparent);
+    color: var(--red);
+    border-radius: 99px;
+    padding: 4px 10px;
   }
   h1 {
     font-size: 2rem;

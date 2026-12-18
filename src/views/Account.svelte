@@ -1,6 +1,7 @@
 <script lang="ts">
   // Conta e sincronização com o backend.
   import Icon from '../components/Icon.svelte';
+  import Modal from '../components/Modal.svelte';
   import { app } from '../lib/app.svelte';
   import { api, ApiError, bankApi } from '../lib/api';
   import { bankStatusLabel, bankTitle, connectBank, importMessage, needsReconnect, openPluggyWidget, type BankItem } from '../lib/bank';
@@ -17,6 +18,13 @@
   let copied = $state(false);
   let busy = $state(false);
   let error = $state('');
+  let confirmDialog = $state<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    danger?: boolean;
+    action: () => void;
+  } | null>(null);
   let googleButton = $state<HTMLDivElement>();
   let theme = $state<Theme>(loadTheme(localStorage));
 
@@ -70,8 +78,13 @@
   }
 
   function deleteAccount() {
-    const ok = confirm('Excluir a conta apaga todos os seus dados no servidor e neste navegador. Não dá para desfazer. Continuar?');
-    if (ok) void run(() => app.deleteAccount());
+    confirmDialog = {
+      title: 'Excluir conta?',
+      message: 'Excluir a conta apaga todos os seus dados no servidor e neste navegador. Não dá para desfazer.',
+      confirmLabel: 'Excluir minha conta',
+      danger: true,
+      action: () => void run(() => app.deleteAccount()),
+    };
   }
 
   // Botão "Entrar com Google", carregado só quando há um client ID configurado.
@@ -136,13 +149,18 @@
   function disconnectBank(bank: BankItem) {
     const session = app.session;
     if (!session) return;
-    const ok = confirm(`Desconectar ${bankTitle(bank).name}? Os lançamentos já importados continuam aqui.`);
-    if (!ok) return;
-    void run(async () => {
-      await api.deleteBankItem(session.token, bank.itemId);
-      bankMessage = `${bankTitle(bank).name} desconectado.`;
-      await loadBanks(session.token);
-    });
+    confirmDialog = {
+      title: `Desconectar ${bankTitle(bank).name}?`,
+      message: 'Os lançamentos já importados continuam salvos aqui.',
+      confirmLabel: 'Desconectar',
+      danger: true,
+      action: () =>
+        void run(async () => {
+          await api.deleteBankItem(session.token, bank.itemId);
+          bankMessage = `${bankTitle(bank).name} desconectado.`;
+          await loadBanks(session.token);
+        }),
+    };
   }
 
   const dateTime = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
@@ -299,6 +317,26 @@
 
   {#if error}<p class="expense" role="alert">{error}</p>{/if}
 </div>
+
+{#if confirmDialog}
+  {@const current = confirmDialog}
+  <Modal title={current.title} onclose={() => (confirmDialog = null)}>
+    <p class="hint">{current.message}</p>
+    {#snippet actions()}
+      <button type="button" class="secondary" onclick={() => (confirmDialog = null)}>Cancelar</button>
+      <button
+        type="button"
+        class={current.danger ? 'danger-button' : ''}
+        onclick={() => {
+          confirmDialog = null;
+          current.action();
+        }}
+      >
+        {current.confirmLabel}
+      </button>
+    {/snippet}
+  </Modal>
+{/if}
 
 <style>
   .segmented {

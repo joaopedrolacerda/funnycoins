@@ -115,6 +115,15 @@ export class RecordStore {
     );
   }
 
+  restore(id: string): void {
+    this.#save(
+      this.#records.map((record) => {
+        if (record.id !== id || record.deletedAt == null) return record;
+        return { ...record, deletedAt: null, updatedAt: this.#nextUpdatedAt(record) };
+      }),
+    );
+  }
+
   /** Registros alterados depois de `since` (ou todos, se for null), incluindo exclusões. */
   changedSince(since: number | null): SyncRecord[] {
     return this.#records.filter((record) => since == null || record.updatedAt > since);

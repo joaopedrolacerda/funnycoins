@@ -2,22 +2,37 @@
   // Entradas e saídas de dinheiro.
   import Icon from '../components/Icon.svelte';
   import { app } from '../lib/app.svelte';
+  import { filterEntries, type KindFilter } from '../lib/cashFlowFilter';
   import type { Snapshot } from '../lib/game';
   import { catalog } from '../lib/game';
   import { brl } from '../lib/money';
   import { formatDate } from '../lib/dates';
   import { categoryIcon } from '../lib/icons';
   import { nextLimit, PAGE_SIZE, whenVisible } from '../lib/paging';
+  import { toast } from '../lib/toast.svelte';
 
   let { snapshot, ongain, onexpense }: { snapshot: Snapshot; ongain: () => void; onexpense: () => void } = $props();
 
-  const entries = $derived(app.store.active('cashEntry').toSorted((a, b) => b.data.date - a.data.date));
+  let query = $state('');
+  let kind = $state<KindFilter>('all');
+
+  const categoryTitle = (id: string) => catalog().categories.find((item) => item.id === id)?.title ?? id;
+
+  const allEntries = $derived(app.store.active('cashEntry').toSorted((a, b) => b.data.date - a.data.date));
+  const entries = $derived(filterEntries(allEntries, query, kind, categoryTitle));
+
   // Mostra uma página e carrega mais ao chegar perto do fim da lista.
   let limit = $state(PAGE_SIZE);
   const visible = $derived(entries.slice(0, limit));
   const more = () => (limit = nextLimit(limit, entries.length));
 
-  const categoryTitle = (id: string) => catalog().categories.find((item) => item.id === id)?.title ?? id;
+  function removeEntry(id: string, title: string) {
+    app.store.softDelete(id);
+    toast.show(`"${title}" apagado.`, {
+      actionLabel: 'Desfazer',
+      onAction: () => app.store.restore(id),
+    });
+  }
 </script>
 
 <div class="page">
@@ -35,9 +50,33 @@
   </section>
 
   <section class="card">
-    <h3>Lançamentos</h3>
-    {#if entries.length === 0}
+    <div class="list-header">
+      <h3>Lançamentos</h3>
+      {#if allEntries.length > 0}
+        <div class="chips" role="group" aria-label="Filtrar por tipo">
+          <button type="button" class="chip small" class:selected={kind === 'all'} onclick={() => (kind = 'all')}>Todos</button>
+          <button type="button" class="chip small" class:selected={kind === 'income'} onclick={() => (kind = 'income')}>Entradas</button>
+          <button type="button" class="chip small" class:selected={kind === 'expense'} onclick={() => (kind = 'expense')}>Saídas</button>
+        </div>
+      {/if}
+    </div>
+
+    {#if allEntries.length > 0}
+      <div class="search-box">
+        <span class="search-icon"><Icon name="search" size="16px" /></span>
+        <input
+          type="search"
+          bind:value={query}
+          placeholder="Buscar por título ou categoria…"
+          aria-label="Buscar lançamentos"
+        />
+      </div>
+    {/if}
+
+    {#if allEntries.length === 0}
       <p class="hint">Nenhum lançamento ainda. Registre um ganho ou um gasto.</p>
+    {:else if entries.length === 0}
+      <p class="hint">Nenhum lançamento encontrado para este filtro.</p>
     {/if}
     <ul class="list">
       {#each visible as entry (entry.id)}
@@ -50,7 +89,14 @@
           <span class="number" class:income={entry.data.kind === 'income'}>
             {brl(entry.data.kind === 'income' ? entry.data.amountCents : -entry.data.amountCents)}
           </span>
-          <button type="button" class="icon-button" aria-label="Apagar {entry.data.title}" onclick={() => app.store.softDelete(entry.id)}><Icon name="trash" /></button>
+          <button
+            type="button"
+            class="icon-button"
+            aria-label="Apagar {entry.data.title}"
+            onclick={() => removeEntry(entry.id, entry.data.title)}
+          >
+            <Icon name="trash" />
+          </button>
         </li>
       {/each}
     </ul>
@@ -68,6 +114,37 @@
 </div>
 
 <style>
+  .list-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .list-header h3 {
+    margin: 0;
+  }
+  .chips {
+    display: flex;
+    gap: 6px;
+  }
+  .search-box {
+    position: relative;
+    margin-bottom: 12px;
+  }
+  .search-icon {
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    display: inline-flex;
+    pointer-events: none;
+  }
+  .search-box input {
+    padding-left: 34px;
+  }
   .more {
     display: grid;
     justify-items: center;

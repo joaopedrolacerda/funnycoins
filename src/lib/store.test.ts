@@ -59,6 +59,21 @@ describe('RecordStore', () => {
     expect(store.get(local.id)?.data).toMatchObject({ title: 'Novo' });
     expect(store.get(local.id)?.deletedAt).toBeNull();
   });
+
+  it('restore desfaz softDelete avançando updatedAt', () => {
+    const { store, advance } = testStore();
+    const record = store.insert('cashEntry', entryData('Café'));
+    advance(5);
+    store.softDelete(record.id);
+    expect(store.active('cashEntry')).toHaveLength(0);
+    const deletedAt = store.get(record.id)!.updatedAt;
+
+    advance(5);
+    store.restore(record.id);
+    expect(store.active('cashEntry')).toHaveLength(1);
+    expect(store.get(record.id)?.deletedAt).toBeNull();
+    expect(store.get(record.id)!.updatedAt).toBeGreaterThan(deletedAt);
+  });
 });
 
 describe('sincronização', () => {

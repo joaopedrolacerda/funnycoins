@@ -7,8 +7,10 @@
   import { suggestBills, type BillSuggestion, type MatchedBill } from '../lib/billSuggestions';
   import type { Snapshot } from '../lib/game';
   import { brl } from '../lib/money';
+  import { toast } from '../lib/toast.svelte';
 
   let { snapshot, onadd }: { snapshot: Snapshot; onadd: () => void } = $props();
+  let filter = $state<'all' | 'pending'>('all');
 
   // A situação vem das regras, na mesma ordem de `store.active('bill')`.
   const bills = $derived(
@@ -49,6 +51,22 @@
   const paidTotal = $derived(
     bills.filter(({ status }) => status.isPaid).reduce((sum, { bill }) => sum + bill.data.amountCents, 0),
   );
+  const pendingCount = $derived(bills.filter(({ status }) => !status.isPaid).length);
+  const overdueCount = $derived(bills.filter(({ status }) => status.isOverdue).length);
+  const visibleBills = $derived(filter === 'pending' ? bills.filter(({ status }) => !status.isPaid) : bills);
+
+  function markPaid(id: string, name: string) {
+    payBill(app.store, id);
+    toast.show(`"${name}" marcada como paga.`);
+  }
+
+  function removeBill(id: string, name: string) {
+    app.store.softDelete(id);
+    toast.show(`"${name}" apagada.`, {
+      actionLabel: 'Desfazer',
+      onAction: () => app.store.restore(id),
+    });
+  }
 </script>
 
 <div class="page">
@@ -60,6 +78,14 @@
     <section class="card">
       <div class="row"><span>Total do mês</span><strong>{brl(monthTotal)}</strong></div>
       <div class="row"><span>Já pago</span><span>{brl(paidTotal)}</span></div>
+      <div class="row">
+        <span>Situação</span>
+        <span class="hint">
+          {pendingCount === 0
+            ? 'Tudo pago neste mês'
+            : `${pendingCount} ${pendingCount === 1 ? 'pendente' : 'pendentes'}${overdueCount > 0 ? ` (${overdueCount} ${overdueCount === 1 ? 'atrasada' : 'atrasadas'})` : ''}`}
+        </span>
+      </div>
       <Bar value={monthTotal > 0 ? paidTotal / monthTotal : 0} color="var(--green)" label="Contas pagas" />
     </section>
   {/if}
@@ -89,16 +115,35 @@
   {/if}
 
   <section class="card">
-    <h3>Contas fixas</h3>
+    <div class="list-header">
+      <h3>Contas fixas</h3>
+      {#if bills.length > 0}
+        <div class="chips" role="group" aria-label="Filtrar contas">
+          <button type="button" class="chip small" class:selected={filter === 'all'} onclick={() => (filter = 'all')}>
+            Todas ({bills.length})
+          </button>
+          <button
+            type="button"
+            class="chip small"
+            class:selected={filter === 'pending'}
+            onclick={() => (filter = 'pending')}
+          >
+            Pendentes ({pendingCount})
+          </button>
+        </div>
+      {/if}
+    </div>
     {#if bills.length === 0}
       <p class="hint">
         {suggestions.length > 0
           ? 'Adicione as sugestões acima ou cadastre aluguel, luz, internet e outras contas. Pagar em dia rende XP.'
           : 'Cadastre aluguel, luz, internet e outras contas. Pagar em dia rende XP.'}
       </p>
+    {:else if visibleBills.length === 0}
+      <p class="hint">Nenhuma conta pendente neste mês.</p>
     {/if}
     <ul class="list">
-      {#each bills as { bill, status } (bill.id)}
+      {#each visibleBills as { bill, status } (bill.id)}
         <li>
           <div class="grow">
             <div>{bill.data.name}</div>
@@ -111,10 +156,17 @@
               <small class:expense={status.isOverdue} class:hint={!status.isOverdue}>
                 {status.isOverdue ? 'Atrasada' : `Vence dia ${bill.data.dueDay}`}
               </small>
-              <button type="button" class="small" onclick={() => payBill(app.store, bill.id)}>Pagar</button>
+              <button type="button" class="small" onclick={() => markPaid(bill.id, bill.data.name)}>Pagar</button>
             </div>
           {/if}
-          <button type="button" class="icon-button" aria-label="Apagar {bill.data.name}" onclick={() => app.store.softDelete(bill.id)}><Icon name="trash" /></button>
+          <button
+            type="button"
+            class="icon-button"
+            aria-label="Apagar {bill.data.name}"
+            onclick={() => removeBill(bill.id, bill.data.name)}
+          >
+            <Icon name="trash" />
+          </button>
         </li>
       {/each}
     </ul>
@@ -122,6 +174,21 @@
 </div>
 
 <style>
+  .list-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .list-header h3 {
+    margin: 0;
+  }
+  .chips {
+    display: flex;
+    gap: 6px;
+  }
   .suggestions li {
     gap: 8px;
   }
