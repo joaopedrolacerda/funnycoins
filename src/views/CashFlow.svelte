@@ -1,6 +1,7 @@
 <script lang="ts">
   // Entradas e saídas de dinheiro.
   import Icon from '../components/Icon.svelte';
+  import CardsBalance from '../components/CardsBalance.svelte';
   import { app } from '../lib/app.svelte';
   import { filterEntries, type KindFilter } from '../lib/cashFlowFilter';
   import type { Snapshot } from '../lib/game';
@@ -48,6 +49,8 @@
     <div class="row"><span>Resultado</span><strong>{brl(snapshot.monthIncomeCents - snapshot.monthExpenseCents)}</strong></div>
     <div class="row"><span>Saldo livre</span><span>{brl(snapshot.freeBalanceCents)}</span></div>
   </section>
+
+  <CardsBalance />
 
   <section class="card">
     <div class="list-header">

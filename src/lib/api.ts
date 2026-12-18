@@ -3,6 +3,18 @@
 import type { SyncRequest, SyncResponse } from './sync';
 import type { BankApi, BankItem, ImportSummary } from './bank';
 
+export interface BankAccount {
+  id: string;
+  itemId: string;
+  institution: string;
+  name: string;
+  kind: 'BANK' | 'CREDIT' | string;
+  number: string | null;
+  balanceCents: number;
+  creditLimitCents: number | null;
+  availableCreditLimitCents: number | null;
+}
+
 /** Em desenvolvimento fica vazio e o Vite repassa para o backend. */
 const base = import.meta.env.VITE_API_URL ?? '';
 
@@ -56,6 +68,7 @@ export const api = {
 
   // Open Finance (Pluggy). Sem a Pluggy configurada no backend, respondem 404.
   bankItems: (token: string) => request<{ items: BankItem[] }>('GET', '/v1/bank/items', undefined, token),
+  bankAccounts: (token: string) => request<{ accounts: BankAccount[] }>('GET', '/v1/bank/accounts', undefined, token),
   refreshBankItem: (token: string, itemId: string) =>
     request<{ item: BankItem; imported: ImportSummary }>('POST', `/v1/bank/items/${encodeURIComponent(itemId)}/refresh`, undefined, token),
   deleteBankItem: (token: string, itemId: string) =>
