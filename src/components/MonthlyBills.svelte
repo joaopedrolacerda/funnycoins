@@ -1,6 +1,7 @@
 <script lang="ts">
-  // Faturas mensais de todos os cartões: histórico fechado + parcelas futuras projetadas.
+  // Faturas mensais de todos os cartões: histórico fechado + parcelas futuras projetadas + categorias.
   import Icon from './Icon.svelte';
+  import CategoryChart from './CategoryChart.svelte';
   import { app } from '../lib/app.svelte';
   import { api, ApiError, type CardBills } from '../lib/api';
   import { bankColor } from '../lib/bankWallet';
@@ -11,8 +12,11 @@
     formatDueDay,
   } from '../lib/cardBills';
   import { monthKey } from '../lib/dates';
+  import { catalog } from '../lib/game';
   import { brl } from '../lib/money';
   import { privacy } from '../lib/privacy.svelte';
+
+  const categoryTitle = (id: string) => catalog().categories.find((item) => item.id === id)?.title ?? id;
 
   let cards = $state<CardBills[] | null>(null);
   let loading = $state(false);
@@ -177,57 +181,68 @@
     </section>
 
     {#if current}
-      <section class="card">
-        <div class="detail-head">
-          <div class="month-nav">
-            <button
-              type="button"
-              class="icon-button"
-              aria-label="Mês anterior"
-              disabled={selectedIndex <= 0}
-              onclick={() => stepMonth(-1)}
-            >
-              <Icon name="chevronLeft" size="18px" />
-            </button>
-            <div>
-              <h3>{current.longLabel}</h3>
-              <small class="hint">
-                {current.isFuture ? 'Projeção com base em compras pós-fechamento e parcelas pendentes' : 'Total das faturas do mês'}
-              </small>
-            </div>
-            <button
-              type="button"
-              class="icon-button"
-              aria-label="Próximo mês"
-              disabled={selectedIndex >= months.length - 1}
-              onclick={() => stepMonth(1)}
-            >
-              <Icon name="chevronRight" size="18px" />
-            </button>
-          </div>
-          <strong class="month-total number">{privacy.mask(brl(current.totalCents))}</strong>
-        </div>
-
-        <ul class="list">
-          {#each current.items as item (`${current.month}-${item.accountId}`)}
-            {@const due = formatDueDay(item.dueDate)}
-            <li>
-              <span class="bank-dot" style="background: {item.color}" aria-hidden="true"></span>
-              <div class="grow">
-                <div>
-                  <strong>{item.institution}</strong>
-                  <span class="hint"> · {item.name}{item.number ? ` •••• ${item.number.slice(-4)}` : ''}</span>
-                </div>
+      <div class="detail-grid">
+        <section class="card">
+          <div class="detail-head">
+            <div class="month-nav">
+              <button
+                type="button"
+                class="icon-button"
+                aria-label="Mês anterior"
+                disabled={selectedIndex <= 0}
+                onclick={() => stepMonth(-1)}
+              >
+                <Icon name="chevronLeft" size="18px" />
+              </button>
+              <div>
+                <h3>{current.longLabel}</h3>
                 <small class="hint">
-                  {#if due}Vence em {due}{:else}Parcelas/compras lançadas{/if}
+                  {current.isFuture ? 'Projeção por compras pós-fechamento e parcelas pendentes' : 'Por cartão'}
                 </small>
               </div>
-              <span class="status status-{item.status}">{billStatusLabel(item.status)}</span>
-              <strong class="number">{privacy.mask(brl(item.amountCents))}</strong>
-            </li>
-          {/each}
-        </ul>
-      </section>
+              <button
+                type="button"
+                class="icon-button"
+                aria-label="Próximo mês"
+                disabled={selectedIndex >= months.length - 1}
+                onclick={() => stepMonth(1)}
+              >
+                <Icon name="chevronRight" size="18px" />
+              </button>
+            </div>
+            <strong class="month-total number">{privacy.mask(brl(current.totalCents))}</strong>
+          </div>
+
+          <ul class="list">
+            {#each current.items as item (`${current.month}-${item.accountId}`)}
+              {@const due = formatDueDay(item.dueDate)}
+              <li>
+                <span class="bank-dot" style="background: {item.color}" aria-hidden="true"></span>
+                <div class="grow">
+                  <div>
+                    <strong>{item.institution}</strong>
+                    <span class="hint"> · {item.name}{item.number ? ` •••• ${item.number.slice(-4)}` : ''}</span>
+                  </div>
+                  <small class="hint">
+                    {#if due}Vence em {due}{:else}Parcelas/compras lançadas{/if}
+                  </small>
+                </div>
+                <span class="status status-{item.status}">{billStatusLabel(item.status)}</span>
+                <strong class="number">{privacy.mask(brl(item.amountCents))}</strong>
+              </li>
+            {/each}
+          </ul>
+        </section>
+
+        <section class="card">
+          <h3 class="section-label"><Icon name="pieChart" size="14px" /> Por categoria</h3>
+          {#if current.categories.length > 0}
+            <CategoryChart slices={current.categories} title={categoryTitle} />
+          {:else}
+            <p class="hint">Sem detalhamento por categoria neste mês.</p>
+          {/if}
+        </section>
+      </div>
     {/if}
   {/if}
 </div>
@@ -367,6 +382,18 @@
   .bar-lbl {
     font-size: 0.72rem;
     white-space: nowrap;
+  }
+  .detail-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 14px;
+    align-items: start;
+  }
+  .detail-grid h3.section-label {
+    margin: 0 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
   .detail-head {
     display: flex;

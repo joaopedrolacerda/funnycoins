@@ -1,4 +1,4 @@
-// Agregação das faturas mensais de cartão (histórico fechado + projeção de parcelas).
+// Agregação das faturas mensais de cartão (histórico fechado + projeção de parcelas + categorias).
 
 import type { CardBills } from './api';
 import { bankColor } from './bankWallet';
@@ -15,6 +15,11 @@ export interface MonthBillCardItem {
   dueDate: string | null;
 }
 
+export interface MonthBillCategory {
+  id: string;
+  cents: number;
+}
+
 export interface MonthBillSummary {
   /** "YYYY-MM" */
   month: string;
@@ -26,6 +31,7 @@ export interface MonthBillSummary {
   /** True quando o mês só tem faturas abertas ou previstas (nenhuma fechada/paga). */
   isFuture: boolean;
   items: MonthBillCardItem[];
+  categories: MonthBillCategory[];
 }
 
 const shortMonthFmt = new Intl.DateTimeFormat('pt-BR', { month: 'short' });
@@ -50,6 +56,7 @@ export function aggregateMonthlyBills(cards: CardBills[], selectedAccountId: str
   };
 
   const map = new Map<string, MonthBillCardItem[]>();
+  const catMap = new Map<string, Map<string, number>>();
   for (const card of filtered) {
     const color = colorOf(card.itemId, card.institution);
     for (const bill of card.bills) {
@@ -65,6 +72,14 @@ export function aggregateMonthlyBills(cards: CardBills[], selectedAccountId: str
         dueDate: bill.dueDate,
       });
       map.set(bill.month, list);
+
+      if (bill.categories && bill.categories.length > 0) {
+        const monthCats = catMap.get(bill.month) ?? new Map<string, number>();
+        for (const cat of bill.categories) {
+          monthCats.set(cat.category, (monthCats.get(cat.category) ?? 0) + cat.amountCents);
+        }
+        catMap.set(bill.month, monthCats);
+      }
     }
   }
 
@@ -73,6 +88,9 @@ export function aggregateMonthlyBills(cards: CardBills[], selectedAccountId: str
     .map(([month, items]) => {
       const sorted = items.toSorted((a, b) => b.amountCents - a.amountCents);
       const hasClosed = sorted.some((item) => item.status === 'paid' || item.status === 'closed');
+      const categories = [...(catMap.get(month)?.entries() ?? [])]
+        .map(([id, cents]) => ({ id, cents }))
+        .toSorted((a, b) => b.cents - a.cents);
       return {
         month,
         shortLabel: shortLabel(month),
@@ -80,6 +98,7 @@ export function aggregateMonthlyBills(cards: CardBills[], selectedAccountId: str
         totalCents: sorted.reduce((sum, item) => sum + item.amountCents, 0),
         isFuture: !hasClosed,
         items: sorted,
+        categories,
       };
     });
 }

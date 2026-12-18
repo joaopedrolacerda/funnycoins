@@ -25,11 +25,17 @@ export interface AccountsResponse {
   unavailable?: UnavailableBank[];
 }
 
+export interface BillCategoryTotal {
+  category: string;
+  amountCents: number;
+}
+
 export interface CardBillEntry {
   month: string;
   dueDate: string | null;
   amountCents: number;
   status: 'paid' | 'closed' | 'open' | 'projected' | string;
+  categories?: BillCategoryTotal[];
 }
 
 export interface CardBills {
