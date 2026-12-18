@@ -1,18 +1,18 @@
 /* Visual do site, inspirado no app: cartões arredondados e cores do sistema da Apple. */
 
 :root {
-  /* Segue o aparelho; a aba Conta pode fixar claro ou escuro (src/lib/theme.ts). */
+  /* Segue o aparelho; a aba Conta ou o botão do topo pode fixar claro ou escuro (src/lib/theme.ts). */
   color-scheme: light dark;
-  --bg: light-dark(#f2f2f7, #000000);
-  --surface: light-dark(#ffffff, #1c1c1e);
-  --surface-2: light-dark(#ffffff, #1c1c1e);
-  --surface-3: light-dark(#f2f2f7, #2c2c2e);
-  --text: light-dark(#1c1c1e, #f2f2f7);
-  --muted: light-dark(#6c6c70, #98989f);
-  --border: light-dark(rgb(60 60 67 / 0.15), rgb(84 84 88 / 0.6));
-  --track: rgb(120 120 128 / 0.2);
+  --bg: light-dark(#f4f5f8, #0c0d12);
+  --surface: light-dark(#ffffff, #14161e);
+  --surface-2: light-dark(#ffffff, #14161e);
+  --surface-3: light-dark(#eef0f4, #1c1f29);
+  --text: light-dark(#15171c, #f4f5f8);
+  --muted: light-dark(#646873, #969aa6);
+  --border: light-dark(rgb(15 23 42 / 0.09), rgb(255 255 255 / 0.09));
+  --track: light-dark(rgb(15 23 42 / 0.08), rgb(255 255 255 / 0.1));
   --muted-fill: rgb(120 120 128 / 0.3);
-  --accent: light-dark(#007aff, #0a84ff);
+  --accent: light-dark(#e11d48, #f43f5e);
   --green: light-dark(#34c759, #30d158);
   --green-text: light-dark(#248a3d, #30d158);
   --blue: light-dark(#007aff, #0a84ff);

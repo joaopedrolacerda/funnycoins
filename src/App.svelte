@@ -2,10 +2,8 @@
   // Raiz do site: onboarding até existir um perfil, depois as abas.
   import { app } from './lib/app.svelte';
   import PetHome from './views/PetHome.svelte';
+  import Insights from './views/Insights.svelte';
   import Journey from './views/Journey.svelte';
-  import CashFlow from './views/CashFlow.svelte';
-  import Bills from './views/Bills.svelte';
-  import Investments from './views/Investments.svelte';
   import Account from './views/Account.svelte';
   import ProfileForm from './forms/ProfileForm.svelte';
   import GainWizard from './forms/GainWizard.svelte';
@@ -20,7 +18,7 @@
   import { privacy } from './lib/privacy.svelte';
   import { loadTheme, saveTheme, type Theme } from './lib/theme';
 
-  type Tab = 'pet' | 'journey' | 'flow' | 'bills' | 'investments' | 'account';
+  type Tab = 'pet' | 'insights' | 'journey' | 'account';
   type Sheet = 'gain' | 'expense' | 'bill' | 'deposit' | 'withdraw' | 'investment' | 'profile' | null;
 
   let tab = $state<Tab>('pet');
@@ -49,10 +47,8 @@
       // Avisa na aba quando o bichinho precisa de cuidado.
       badge: snapshot?.petMood === 'hungry' || snapshot?.petMood === 'sick' ? '!' : undefined,
     },
+    { id: 'insights', icon: 'pieChart', title: 'Insights', badge: snapshot?.pendingBills.length || undefined },
     { id: 'journey', icon: 'map', title: 'Jornada' },
-    { id: 'flow', icon: 'arrowLeftRight', title: 'Fluxo' },
-    { id: 'bills', icon: 'receipt', title: 'Contas', badge: snapshot?.pendingBills.length || undefined },
-    { id: 'investments', icon: snapshot?.isLevel1Complete ? 'trendingUp' : 'lock', title: 'Investimentos' },
     { id: 'account', icon: app.syncStatus === 'error' ? 'alert' : 'cloud', title: 'Conta' },
   ]);
 </script>
@@ -120,6 +116,15 @@
           onprotect={() => (sheet = 'deposit')}
           oncustomize={() => (sheet = 'profile')}
         />
+      {:else if tab === 'insights'}
+        <Insights
+          {snapshot}
+          investPercent={profile.investPercent}
+          ongain={() => (sheet = 'gain')}
+          onexpense={() => (sheet = 'expense')}
+          onaddBill={() => (sheet = 'bill')}
+          onaddInvestment={() => (sheet = 'investment')}
+        />
       {:else if tab === 'journey'}
         <Journey
           {snapshot}
@@ -129,12 +134,6 @@
           ongain={() => (sheet = 'gain')}
           onreserve={(isDeposit) => (sheet = isDeposit ? 'deposit' : 'withdraw')}
         />
-      {:else if tab === 'flow'}
-        <CashFlow {snapshot} ongain={() => (sheet = 'gain')} onexpense={() => (sheet = 'expense')} />
-      {:else if tab === 'bills'}
-        <Bills {snapshot} onadd={() => (sheet = 'bill')} />
-      {:else if tab === 'investments'}
-        <Investments {snapshot} investPercent={profile.investPercent} onadd={() => (sheet = 'investment')} />
       {:else}
         <Account />
       {/if}
@@ -174,9 +173,9 @@
   main {
     flex: 1;
     width: 100%;
-    max-width: 640px;
+    max-width: 880px;
     margin: 0 auto;
-    padding: 16px 16px 24px;
+    padding: 20px 16px 32px;
     box-sizing: border-box;
   }
   .top-bar {
