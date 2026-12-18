@@ -6,6 +6,7 @@
   import MonthlyBills from '../components/MonthlyBills.svelte';
   import FlowChart from '../components/FlowChart.svelte';
   import CategoryChart from '../components/CategoryChart.svelte';
+  import TopSpendingChart from '../components/TopSpendingChart.svelte';
   import PaceChart from '../components/PaceChart.svelte';
   import NetChart from '../components/NetChart.svelte';
   import CashFlow from './CashFlow.svelte';
@@ -159,6 +160,10 @@
     </div>
 
     <CardsBalance onloaded={(totals) => (walletTotals = totals)} />
+
+    {#if entries.length > 0}
+      <TopSpendingChart {entries} {categoryTitle} />
+    {/if}
 
     {#if entries.length > 0 || recurringItems.length > 0}
       <div class="bento-grid">
