@@ -87,6 +87,12 @@
     };
   }
 
+  function confirmAction() {
+    const action = confirmDialog?.action;
+    confirmDialog = null;
+    action?.();
+  }
+
   // Botão "Entrar com Google", carregado só quando há um client ID configurado.
   $effect(() => {
     if (!googleClientId || app.session || !googleButton) return;
@@ -324,14 +330,7 @@
     <p class="hint">{current.message}</p>
     {#snippet actions()}
       <button type="button" class="secondary" onclick={() => (confirmDialog = null)}>Cancelar</button>
-      <button
-        type="button"
-        class={current.danger ? 'danger-button' : ''}
-        onclick={() => {
-          confirmDialog = null;
-          current.action();
-        }}
-      >
+      <button type="button" class={current.danger ? 'danger-button' : ''} onclick={confirmAction}>
         {current.confirmLabel}
       </button>
     {/snippet}
