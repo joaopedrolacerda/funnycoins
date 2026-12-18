@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+import type { BankAccount } from './api';
+import { bankColor, groupAccountsByBank } from './bankWallet';
+
+function acct(partial: Partial<BankAccount> & Pick<BankAccount, 'id' | 'itemId' | 'institution' | 'kind' | 'balanceCents'>): BankAccount {
+  return {
+    name: 'Conta',
+    number: null,
+    creditLimitCents: null,
+    availableCreditLimitCents: null,
+    ...partial,
+  };
+}
+
+describe('bankWallet', () => {
+  it('atribui cores características por instituição', () => {
+    expect(bankColor('BANCO INTER')).toBe('#d95300');
+    expect(bankColor('Nu Pagamentos S.A.')).toBe('#7c12d1');
+    expect(bankColor('Itau')).toBe('#c45e00');
+    expect(bankColor('CAIXA')).toBe('#005ca9');
+    expect(bankColor('Mercado Pago')).toBe('#007eb5');
+  });
+
+  it('agrupa contas e cartões por banco com totais separados', () => {
+    const groups = groupAccountsByBank([
+      acct({ id: '1', itemId: 'i1', institution: 'BANCO INTER', kind: 'BANK', balanceCents: 27322 }),
+      acct({ id: '2', itemId: 'i1', institution: 'BANCO INTER', kind: 'CREDIT', balanceCents: 2388465 }),
+      acct({ id: '3', itemId: 'i2', institution: 'Nu Pagamentos S.A.', kind: 'CREDIT', balanceCents: 50000 }),
+    ]);
+
+    expect(groups).toHaveLength(2);
+    expect(groups[0].bankAccounts).toHaveLength(1);
+    expect(groups[0].creditCards).toHaveLength(1);
+    expect(groups[0].bankBalanceCents).toBe(27322);
+    expect(groups[0].creditBalanceCents).toBe(2388465);
+    expect(groups[1].bankBalanceCents).toBe(0);
+    expect(groups[1].creditBalanceCents).toBe(50000);
+  });
+});

@@ -10,6 +10,7 @@
   import { formatDate } from '../lib/dates';
   import { categoryIcon } from '../lib/icons';
   import { nextLimit, PAGE_SIZE, whenVisible } from '../lib/paging';
+  import { privacy } from '../lib/privacy.svelte';
   import { toast } from '../lib/toast.svelte';
 
   let { snapshot, ongain, onexpense }: { snapshot: Snapshot; ongain: () => void; onexpense: () => void } = $props();
@@ -44,10 +45,10 @@
 
   <section class="card">
     <h3>Este mês</h3>
-    <div class="row"><span>Entradas</span><span class="income">{brl(snapshot.monthIncomeCents)}</span></div>
-    <div class="row"><span>Saídas</span><span class="expense">{brl(snapshot.monthExpenseCents)}</span></div>
-    <div class="row"><span>Resultado</span><strong>{brl(snapshot.monthIncomeCents - snapshot.monthExpenseCents)}</strong></div>
-    <div class="row"><span>Saldo livre</span><span>{brl(snapshot.freeBalanceCents)}</span></div>
+    <div class="row"><span>Entradas</span><span class="income number">{privacy.mask(brl(snapshot.monthIncomeCents))}</span></div>
+    <div class="row"><span>Saídas</span><span class="expense number">{privacy.mask(brl(snapshot.monthExpenseCents))}</span></div>
+    <div class="row"><span>Resultado</span><strong class="number">{privacy.mask(brl(snapshot.monthIncomeCents - snapshot.monthExpenseCents))}</strong></div>
+    <div class="row"><span>Saldo livre</span><span class="number">{privacy.mask(brl(snapshot.freeBalanceCents))}</span></div>
   </section>
 
   <CardsBalance />
@@ -90,7 +91,7 @@
             <small class="hint">{categoryTitle(entry.data.category)} • {formatDate(entry.data.date)}</small>
           </div>
           <span class="number" class:income={entry.data.kind === 'income'}>
-            {brl(entry.data.kind === 'income' ? entry.data.amountCents : -entry.data.amountCents)}
+            {privacy.mask(brl(entry.data.kind === 'income' ? entry.data.amountCents : -entry.data.amountCents))}
           </span>
           <button
             type="button"

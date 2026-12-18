@@ -17,6 +17,7 @@
   import Icon from './components/Icon.svelte';
   import Toast from './components/Toast.svelte';
   import type { IconName } from './lib/icons';
+  import { privacy } from './lib/privacy.svelte';
   import { loadTheme, saveTheme, type Theme } from './lib/theme';
 
   type Tab = 'pet' | 'journey' | 'flow' | 'bills' | 'investments' | 'account';
@@ -91,6 +92,15 @@
           {:else if app.syncStatus === 'syncing'}
             <span class="sync-pill hint"><Icon name="refresh" size="14px" /> Sincronizando…</span>
           {/if}
+          <button
+            type="button"
+            class="icon-button"
+            onclick={() => privacy.toggle()}
+            aria-label={privacy.hidden ? 'Mostrar valores' : 'Esconder valores'}
+            title={privacy.hidden ? 'Mostrar valores' : 'Esconder valores'}
+          >
+            <Icon name={privacy.hidden ? 'eyeOff' : 'eye'} />
+          </button>
           <button
             type="button"
             class="icon-button"

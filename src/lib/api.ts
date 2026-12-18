@@ -15,6 +15,16 @@ export interface BankAccount {
   availableCreditLimitCents: number | null;
 }
 
+export interface UnavailableBank {
+  itemId: string;
+  institution: string;
+}
+
+export interface AccountsResponse {
+  accounts: BankAccount[];
+  unavailable?: UnavailableBank[];
+}
+
 /** Em desenvolvimento fica vazio e o Vite repassa para o backend. */
 const base = import.meta.env.VITE_API_URL ?? '';
 
@@ -68,7 +78,7 @@ export const api = {
 
   // Open Finance (Pluggy). Sem a Pluggy configurada no backend, respondem 404.
   bankItems: (token: string) => request<{ items: BankItem[] }>('GET', '/v1/bank/items', undefined, token),
-  bankAccounts: (token: string) => request<{ accounts: BankAccount[] }>('GET', '/v1/bank/accounts', undefined, token),
+  bankAccounts: (token: string) => request<AccountsResponse>('GET', '/v1/bank/accounts', undefined, token),
   refreshBankItem: (token: string, itemId: string) =>
     request<{ item: BankItem; imported: ImportSummary }>('POST', `/v1/bank/items/${encodeURIComponent(itemId)}/refresh`, undefined, token),
   deleteBankItem: (token: string, itemId: string) =>
