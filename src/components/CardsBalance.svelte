@@ -7,6 +7,15 @@
   import { brl } from '../lib/money';
   import { privacy } from '../lib/privacy.svelte';
 
+  interface WalletTotals {
+    bankCents: number;
+    invoicesCents: number;
+    bankCount: number;
+    cardCount: number;
+  }
+
+  let { onloaded }: { onloaded?: (totals: WalletTotals) => void } = $props();
+
   let accounts = $state<BankAccount[] | null>(null);
   let unavailable = $state<UnavailableBank[]>([]);
   let loading = $state(false);
@@ -52,6 +61,16 @@
   const totalInvoices = $derived(creditCards.reduce((sum, a) => sum + a.balanceCents, 0));
   const totalBank = $derived(bankAccounts.reduce((sum, a) => sum + a.balanceCents, 0));
   const activeGroup = $derived(groups.find((g) => g.itemId === selectedItemId) ?? groups[0] ?? null);
+
+  $effect(() => {
+    if (!onloaded) return;
+    onloaded({
+      bankCents: totalBank,
+      invoicesCents: totalInvoices,
+      bankCount: bankAccounts.length,
+      cardCount: creditCards.length,
+    });
+  });
 </script>
 
 {#if app.session && accounts !== null && (accounts.length > 0 || unavailable.length > 0 || loading || error)}

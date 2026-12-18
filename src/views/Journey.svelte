@@ -10,6 +10,7 @@
   import { catalog } from '../lib/game';
   import { brl, oneDecimal } from '../lib/money';
   import { achievementIcon, modalityIcon } from '../lib/icons';
+  import { privacy } from '../lib/privacy.svelte';
 
   interface Props {
     snapshot: Snapshot;
@@ -64,14 +65,14 @@
       </header>
       <Ring progress={snapshot.reserveProgress} color="var(--green)" />
       <div class="center">
-        <strong class="value">{brl(snapshot.reserveBalanceCents)}</strong>
-        <div class="hint">de {brl(snapshot.reserveGoalCents)}</div>
+        <strong class="value number">{privacy.mask(brl(snapshot.reserveBalanceCents))}</strong>
+        <div class="hint">de {privacy.mask(brl(snapshot.reserveGoalCents))}</div>
         <small class="hint">Cobre {oneDecimal(snapshot.monthsCovered)} meses</small>
       </div>
       {#if snapshot.isLevel1Complete}
         <strong class="green">Reserva completa! Deslize para o Nível 2 →</strong>
       {:else}
-        <p class="center">Faltam {brl(snapshot.reserveMissingCents)} para desbloquear o Nível 2</p>
+        <p class="center">Faltam {privacy.mask(brl(snapshot.reserveMissingCents))} para desbloquear o Nível 2</p>
       {/if}
       <div class="buttons">
         <button type="button" class="green-button" onclick={() => onreserve(true)}><Icon name="arrowDown" /> Depositar</button>
@@ -94,9 +95,9 @@
       {#if snapshot.isLevel1Complete}
         <Ring progress={snapshot.monthlyInvestProgress} color="var(--blue)" />
         <div class="center">
-          <strong class="value">{brl(snapshot.investedThisMonthCents)}</strong>
-          <div class="hint">de {brl(snapshot.monthlyInvestTargetCents)} neste mês</div>
-          <small class="hint">Total investido: {brl(snapshot.investedTotalCents)}</small>
+          <strong class="value number">{privacy.mask(brl(snapshot.investedThisMonthCents))}</strong>
+          <div class="hint">de {privacy.mask(brl(snapshot.monthlyInvestTargetCents))} neste mês</div>
+          <small class="hint">Total investido: {privacy.mask(brl(snapshot.investedTotalCents))}</small>
         </div>
         {#if snapshot.allocation.length === 0}
           <p class="center">Adicione um ganho e escolha onde investir uma parte.</p>
@@ -105,14 +106,14 @@
             {#each snapshot.allocation.slice(0, 3) as item (item.modality)}
               <div class="row">
                 <span><Icon name={modalityIcon[item.modality] ?? 'star'} /> {modalityTitle(item.modality)}</span>
-                <span class="number">{brl(item.amountCents)}</span>
+                <span class="number">{privacy.mask(brl(item.amountCents))}</span>
               </div>
             {/each}
           </div>
         {/if}
       {:else}
         <div class="lock"><Icon name="lock" /></div>
-        <strong class="center">Você está a {brl(snapshot.reserveMissingCents)} de desbloquear</strong>
+        <strong class="center">Você está a {privacy.mask(brl(snapshot.reserveMissingCents))} de desbloquear</strong>
         <small class="hint">O que te espera aqui:</small>
         <div class="preview">
           {#each catalog().modalities as item (item.id)}

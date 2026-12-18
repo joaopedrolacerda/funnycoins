@@ -2,6 +2,7 @@
   // Quanto sobrou (ou faltou) em cada mês: entradas menos saídas, com o zero no meio.
   import { brl } from '../lib/money';
   import { compactBrl, niceMax, type MonthFlow } from '../lib/charts';
+  import { privacy } from '../lib/privacy.svelte';
 
   let { months }: { months: MonthFlow[] } = $props();
 
@@ -80,7 +81,7 @@
       <div class="tooltip" style="left: {tipLeft}%" class:right={tipLeft > 60} class:left={tipLeft < 40}>
         <strong>{months[active].longLabel}</strong>
         <span><i class="swatch {nets[active] >= 0 ? 'up' : 'down'}"></i>{nets[active] >= 0 ? 'Sobrou' : 'Faltou'}
-          <b>{brl(Math.abs(nets[active]))}</b></span
+          <b>{privacy.mask(brl(Math.abs(nets[active])))}</b></span
         >
       </div>
     {/if}

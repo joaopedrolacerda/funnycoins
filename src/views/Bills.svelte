@@ -7,6 +7,7 @@
   import { suggestBills, type BillSuggestion, type MatchedBill } from '../lib/billSuggestions';
   import type { Snapshot } from '../lib/game';
   import { brl } from '../lib/money';
+  import { privacy } from '../lib/privacy.svelte';
   import { toast } from '../lib/toast.svelte';
 
   let { snapshot, onadd }: { snapshot: Snapshot; onadd: () => void } = $props();
@@ -76,8 +77,8 @@
 
   {#if bills.length > 0}
     <section class="card">
-      <div class="row"><span>Total do mês</span><strong>{brl(monthTotal)}</strong></div>
-      <div class="row"><span>Já pago</span><span>{brl(paidTotal)}</span></div>
+      <div class="row"><span>Total do mês</span><strong class="number">{privacy.mask(brl(monthTotal))}</strong></div>
+      <div class="row"><span>Já pago</span><span class="number">{privacy.mask(brl(paidTotal))}</span></div>
       <div class="row">
         <span>Situação</span>
         <span class="hint">
@@ -103,7 +104,7 @@
             <div class="grow">
               <div>{suggestion.name}</div>
               <small class="hint">
-                {brl(suggestion.amountCents)} · até o dia {suggestion.dueDay} · {suggestion.paidMonths.length} meses seguidos
+                {privacy.mask(brl(suggestion.amountCents))} · até o dia {suggestion.dueDay} · {suggestion.paidMonths.length} meses seguidos
               </small>
             </div>
             <button type="button" class="small" onclick={() => addSuggestedBill(app.store, suggestion)}>Adicionar</button>
@@ -147,7 +148,7 @@
         <li>
           <div class="grow">
             <div>{bill.data.name}</div>
-            <small class="hint">{brl(bill.data.amountCents)}</small>
+            <small class="hint number">{privacy.mask(brl(bill.data.amountCents))}</small>
           </div>
           {#if status.isPaid}
             <span class="income"><Icon name="checkCircle" /> Paga</span>

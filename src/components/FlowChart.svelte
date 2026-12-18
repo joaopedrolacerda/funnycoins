@@ -2,6 +2,7 @@
   // Entradas e saídas por mês, em barras lado a lado, com dica ao passar o mouse (ou focar pelo teclado).
   import { brl } from '../lib/money';
   import { compactBrl, niceMax, type MonthFlow } from '../lib/charts';
+  import { privacy } from '../lib/privacy.svelte';
 
   let { months }: { months: MonthFlow[] } = $props();
 
@@ -74,9 +75,9 @@
     {#if tip}
       <div class="tooltip" style="left: {tipLeft}%" class:right={tipLeft > 60} class:left={tipLeft < 40} role="status">
         <strong>{tip.longLabel}</strong>
-        <span><i class="swatch income"></i>Entradas <b>{brl(tip.incomeCents)}</b></span>
-        <span><i class="swatch expense"></i>Saídas <b>{brl(tip.expenseCents)}</b></span>
-        <span class="result">Resultado <b>{brl(tip.incomeCents - tip.expenseCents)}</b></span>
+        <span><i class="swatch income"></i>Entradas <b>{privacy.mask(brl(tip.incomeCents))}</b></span>
+        <span><i class="swatch expense"></i>Saídas <b>{privacy.mask(brl(tip.expenseCents))}</b></span>
+        <span class="result">Resultado <b>{privacy.mask(brl(tip.incomeCents - tip.expenseCents))}</b></span>
       </div>
     {/if}
   </div>

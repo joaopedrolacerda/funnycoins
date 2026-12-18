@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Raiz do site: onboarding até existir um perfil, depois as abas.
+  // Raiz do site: onboarding até existir um perfil, depois as 4 abas principais.
   import { app } from './lib/app.svelte';
   import PetHome from './views/PetHome.svelte';
   import Insights from './views/Insights.svelte';
@@ -51,6 +51,8 @@
     { id: 'journey', icon: 'map', title: 'Jornada' },
     { id: 'account', icon: app.syncStatus === 'error' ? 'alert' : 'cloud', title: 'Conta' },
   ]);
+
+  const currentTitle = $derived(tabs.find((item) => item.id === tab)?.title ?? 'funnycoins');
 </script>
 
 {#if !profile || !snapshot}
@@ -61,32 +63,36 @@
   </main>
 {:else}
   <div class="shell">
-    <nav aria-label="Abas">
-      {#each tabs as item (item.id)}
-        <button
-          type="button"
-          class="tab"
-          class:active={tab === item.id}
-          aria-current={tab === item.id ? 'page' : undefined}
-          onclick={() => (tab = item.id)}
-        >
-          <span class="tab-icon"><Icon name={item.icon} /></span>
-          <span class="tab-title">{item.title}</span>
-          {#if item.badge}<span class="tab-badge">{item.badge}</span>{/if}
+    <header class="topbar">
+      <div class="topbar-inner">
+        <button type="button" class="brand" onclick={() => (tab = 'pet')}>
+          <span class="brand-mark"><Icon name="paw" size="16px" /></span>
+          <span class="brand-name">funnycoins</span>
         </button>
-      {/each}
-    </nav>
 
-    <main>
-      <div class="top-bar">
-        <h1>{tabs.find((item) => item.id === tab)?.title}</h1>
+        <nav class="desktop-nav" aria-label="Abas">
+          {#each tabs as item (item.id)}
+            <button
+              type="button"
+              class="tab"
+              class:active={tab === item.id}
+              aria-current={tab === item.id ? 'page' : undefined}
+              onclick={() => (tab = item.id)}
+            >
+              <span class="tab-icon"><Icon name={item.icon} size="16px" /></span>
+              <span class="tab-title">{item.title}</span>
+              {#if item.badge}<span class="tab-badge">{item.badge}</span>{/if}
+            </button>
+          {/each}
+        </nav>
+
         <div class="top-actions">
           {#if app.syncStatus === 'error'}
             <button type="button" class="sync-pill error small" onclick={() => void app.syncNow()}>
-              <Icon name="alert" size="14px" /> Erro ao sincronizar
+              <Icon name="alert" size="14px" /> <span class="hide-sm">Erro ao sincronizar</span>
             </button>
           {:else if app.syncStatus === 'syncing'}
-            <span class="sync-pill hint"><Icon name="refresh" size="14px" /> Sincronizando…</span>
+            <span class="sync-pill hint"><Icon name="refresh" size="14px" /> <span class="hide-sm">Sincronizando…</span></span>
           {/if}
           <button
             type="button"
@@ -108,6 +114,10 @@
           </button>
         </div>
       </div>
+    </header>
+
+    <main>
+      <h1 class="mobile-title">{currentTitle}</h1>
       {#if tab === 'pet'}
         <PetHome
           {snapshot}
@@ -138,6 +148,22 @@
         <Account />
       {/if}
     </main>
+
+    <nav class="mobile-nav" aria-label="Abas no celular">
+      {#each tabs as item (item.id)}
+        <button
+          type="button"
+          class="tab"
+          class:active={tab === item.id}
+          aria-current={tab === item.id ? 'page' : undefined}
+          onclick={() => (tab = item.id)}
+        >
+          <span class="tab-icon"><Icon name={item.icon} /></span>
+          <span class="tab-title">{item.title}</span>
+          {#if item.badge}<span class="tab-badge">{item.badge}</span>{/if}
+        </button>
+      {/each}
+    </nav>
   </div>
 
   {#if sheet === 'gain'}
@@ -167,37 +193,65 @@
   }
   .shell {
     display: flex;
-    flex-direction: column-reverse;
+    flex-direction: column;
     min-height: 100dvh;
   }
-  main {
-    flex: 1;
-    width: 100%;
-    max-width: 880px;
-    margin: 0 auto;
-    padding: 20px 16px 32px;
-    box-sizing: border-box;
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: color-mix(in srgb, var(--surface) 84%, transparent);
+    backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--border);
   }
-  .top-bar {
+  .topbar-inner {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 10px 16px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    margin-bottom: 16px;
   }
-  .top-bar h1 {
-    margin: 0;
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: none;
+    color: var(--text);
+    padding: 4px 0;
+    font-weight: 800;
+    font-size: 1.05rem;
+    letter-spacing: -0.02em;
+  }
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    background: var(--accent);
+    color: white;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .desktop-nav {
+    display: none;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 99px;
+    background: var(--surface-3);
+    border: 1px solid var(--border);
   }
   .top-actions {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
   }
   .sync-pill {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
   }
   .sync-pill.error {
     background: color-mix(in srgb, var(--red) 15%, transparent);
@@ -205,20 +259,29 @@
     border-radius: 99px;
     padding: 4px 10px;
   }
-  h1 {
-    font-size: 2rem;
-    margin: 8px 0 16px;
+  main {
+    flex: 1;
+    width: 100%;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 16px 16px 32px;
+    box-sizing: border-box;
   }
-  nav {
+  .mobile-title {
+    font-size: 1.75rem;
+    letter-spacing: -0.02em;
+    margin: 0 0 14px;
+  }
+  .mobile-nav {
     position: sticky;
     bottom: 0;
     display: flex;
     justify-content: space-around;
     padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
     background: color-mix(in srgb, var(--surface) 88%, transparent);
-    backdrop-filter: blur(16px);
+    backdrop-filter: blur(18px);
     border-top: 1px solid var(--border);
-    z-index: 1;
+    z-index: 10;
   }
   .tab {
     position: relative;
@@ -236,10 +299,11 @@
   }
   .tab.active {
     color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
   }
   .tab-icon {
-    font-size: 1.3rem;
+    display: inline-flex;
+    font-size: 1.25rem;
   }
   .tab-title {
     max-width: 100%;
@@ -259,32 +323,39 @@
     font-size: 0.65rem;
     line-height: 14px;
   }
-  /* Em telas largas, as abas vão para o topo, como no iPad e no Mac. */
+  .hide-sm {
+    display: none;
+  }
   @media (min-width: 800px) {
-    .shell {
-      flex-direction: column;
+    .desktop-nav {
+      display: flex;
     }
-    nav {
-      top: 0;
-      bottom: auto;
-      justify-content: center;
-      gap: 8px;
-      border-top: none;
-      border-bottom: 1px solid var(--border);
+    .mobile-nav,
+    .mobile-title {
+      display: none;
     }
-    .tab {
-      grid-auto-flow: column;
+    .desktop-nav .tab {
+      display: inline-flex;
+      align-items: center;
       gap: 6px;
-      font-size: 0.9rem;
-      padding: 8px 14px;
+      font-size: 0.88rem;
+      padding: 6px 14px;
+      border-radius: 99px;
       max-width: none;
-      flex: 0 0 auto;
     }
-    .tab-icon {
-      font-size: 1rem;
+    .desktop-nav .tab.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 4px rgb(0 0 0 / 0.14);
     }
-    .tab-badge {
+    .desktop-nav .tab-badge {
       position: static;
+    }
+    .hide-sm {
+      display: inline;
+    }
+    main {
+      padding: 24px 16px 40px;
     }
   }
 </style>

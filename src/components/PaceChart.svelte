@@ -2,6 +2,7 @@
   // Ritmo dos gastos: acumulado dia a dia neste mês contra o mês passado, com linha-guia ao passar o mouse.
   import { brl } from '../lib/money';
   import { compactBrl, niceMax, previousSameDay, type MonthPace } from '../lib/charts';
+  import { privacy } from '../lib/privacy.svelte';
 
   let { pace }: { pace: MonthPace } = $props();
 
@@ -33,12 +34,12 @@
 
 <div class="pace">
   <p class="summary">
-    <strong>{brl(spent)}</strong> gastos até hoje.
+    <strong>{privacy.mask(brl(spent))}</strong> gastos até hoje.
     {#if pace.previous.length > 0}
       {#if diff > 0}
-        <span>{brl(diff)} a mais que em {pace.previousName} no mesmo dia.</span>
+        <span>{privacy.mask(brl(diff))} a mais que em {pace.previousName} no mesmo dia.</span>
       {:else if diff < 0}
-        <span>{brl(-diff)} a menos que em {pace.previousName} no mesmo dia.</span>
+        <span>{privacy.mask(brl(-diff))} a menos que em {pace.previousName} no mesmo dia.</span>
       {:else}
         <span>Igual a {pace.previousName} no mesmo dia.</span>
       {/if}
@@ -89,10 +90,10 @@
       <div class="tooltip" style="left: {tipLeft}%" class:right={tipLeft > 60} class:left={tipLeft < 40}>
         <strong>Até o dia {hover}</strong>
         {#if pace.current[hover - 1] != null}
-          <span><i class="key current"></i>Este mês <b>{brl(pace.current[hover - 1])}</b></span>
+          <span><i class="key current"></i>Este mês <b>{privacy.mask(brl(pace.current[hover - 1]))}</b></span>
         {/if}
         {#if pace.previous[hover - 1] != null}
-          <span><i class="key previous"></i>{pace.previousName} <b>{brl(pace.previous[hover - 1])}</b></span>
+          <span><i class="key previous"></i>{pace.previousName} <b>{privacy.mask(brl(pace.previous[hover - 1]))}</b></span>
         {/if}
       </div>
     {/if}
