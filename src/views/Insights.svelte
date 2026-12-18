@@ -3,6 +3,7 @@
   import Icon from '../components/Icon.svelte';
   import AssetsDonut from '../components/AssetsDonut.svelte';
   import CardsBalance from '../components/CardsBalance.svelte';
+  import MonthlyBills from '../components/MonthlyBills.svelte';
   import FlowChart from '../components/FlowChart.svelte';
   import CategoryChart from '../components/CategoryChart.svelte';
   import PaceChart from '../components/PaceChart.svelte';
@@ -31,7 +32,7 @@
 
   let { snapshot, investPercent, ongain, onexpense, onaddBill, onaddInvestment }: Props = $props();
 
-  type SubTab = 'overview' | 'flow' | 'assets';
+  type SubTab = 'overview' | 'bills' | 'flow' | 'assets';
   let sub = $state<SubTab>('overview');
 
   let walletTotals = $state({ bankCents: 0, invoicesCents: 0, bankCount: 0, cardCount: 0 });
@@ -88,6 +89,15 @@
       onclick={() => (sub = 'overview')}
     >
       <Icon name="pieChart" size="15px" /> Visão geral
+    </button>
+    <button
+      type="button"
+      role="tab"
+      aria-selected={sub === 'bills'}
+      class:active={sub === 'bills'}
+      onclick={() => (sub = 'bills')}
+    >
+      <Icon name="creditCard" size="15px" /> Faturas
     </button>
     <button
       type="button"
@@ -228,6 +238,8 @@
         {/if}
       </div>
     {/if}
+  {:else if sub === 'bills'}
+    <MonthlyBills />
   {:else if sub === 'flow'}
     <CashFlow {snapshot} {ongain} {onexpense} />
   {:else}
