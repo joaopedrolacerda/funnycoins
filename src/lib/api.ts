@@ -10,7 +10,10 @@ export interface BankAccount {
   name: string;
   kind: 'BANK' | 'CREDIT' | string;
   number: string | null;
+  /** No cartão é o limite usado, com as parcelas futuras. Para a fatura, use `cardBillCents`. */
   balanceCents: number;
+  /** Só no cartão: total da fatura aberta. Nulo quando o banco não manda faturas. */
+  openBillCents?: number | null;
   creditLimitCents: number | null;
   availableCreditLimitCents: number | null;
 }

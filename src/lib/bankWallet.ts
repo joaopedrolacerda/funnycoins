@@ -31,6 +31,15 @@ export function bankColor(institution: string, index = 0): string {
   return FALLBACK_COLORS[index % FALLBACK_COLORS.length];
 }
 
+/** Fatura aberta do cartão. Sem ela, usa o saldo informado pelo banco (veja `cardBillLabel`). */
+export function cardBillCents(card: BankAccount): number {
+  return card.openBillCents ?? card.balanceCents;
+}
+
+export function cardBillLabel(card: BankAccount): string {
+  return card.openBillCents == null ? 'Limite usado' : 'Fatura atual';
+}
+
 /** Agrupa contas e cartões por banco conectado, calculando totais separados. */
 export function groupAccountsByBank(accounts: BankAccount[]): BankGroup[] {
   const map = new Map<string, BankGroup>();
@@ -50,7 +59,7 @@ export function groupAccountsByBank(accounts: BankAccount[]): BankGroup[] {
     }
     if (account.kind === 'CREDIT') {
       group.creditCards.push(account);
-      group.creditBalanceCents += account.balanceCents;
+      group.creditBalanceCents += cardBillCents(account);
     } else {
       group.bankAccounts.push(account);
       group.bankBalanceCents += account.balanceCents;

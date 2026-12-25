@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BankAccount } from './api';
-import { bankColor, groupAccountsByBank } from './bankWallet';
+import { bankColor, cardBillCents, cardBillLabel, groupAccountsByBank } from './bankWallet';
 
 function acct(partial: Partial<BankAccount> & Pick<BankAccount, 'id' | 'itemId' | 'institution' | 'kind' | 'balanceCents'>): BankAccount {
   return {
@@ -35,5 +35,14 @@ describe('bankWallet', () => {
     expect(groups[0].creditBalanceCents).toBe(2388465);
     expect(groups[1].bankBalanceCents).toBe(0);
     expect(groups[1].creditBalanceCents).toBe(50000);
+  });
+
+  it('usa a fatura aberta do cartão, e não o limite usado com as parcelas futuras', () => {
+    const card = acct({ id: '1', itemId: 'i1', institution: 'Itau', kind: 'CREDIT', balanceCents: 500_000, openBillCents: 80_000 });
+    const paid = { ...card, id: '2', openBillCents: 0 };
+    const unknown = { ...card, id: '3', openBillCents: null };
+    expect([card, paid, unknown].map(cardBillCents)).toEqual([80_000, 0, 500_000]);
+    expect([card, paid, unknown].map(cardBillLabel)).toEqual(['Fatura atual', 'Fatura atual', 'Limite usado']);
+    expect(groupAccountsByBank([card, paid])[0].creditBalanceCents).toBe(80_000);
   });
 });

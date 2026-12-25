@@ -3,7 +3,7 @@
   import Bar from './Bar.svelte';
   import { app } from '../lib/app.svelte';
   import { api, ApiError, type BankAccount, type UnavailableBank } from '../lib/api';
-  import { groupAccountsByBank } from '../lib/bankWallet';
+  import { cardBillCents, cardBillLabel, groupAccountsByBank } from '../lib/bankWallet';
   import { brl } from '../lib/money';
   import { privacy } from '../lib/privacy.svelte';
 
@@ -58,7 +58,7 @@
   const groups = $derived(groupAccountsByBank(accounts ?? []));
   const creditCards = $derived((accounts ?? []).filter((a) => a.kind === 'CREDIT'));
   const bankAccounts = $derived((accounts ?? []).filter((a) => a.kind !== 'CREDIT'));
-  const totalInvoices = $derived(creditCards.reduce((sum, a) => sum + a.balanceCents, 0));
+  const totalInvoices = $derived(creditCards.reduce((sum, a) => sum + cardBillCents(a), 0));
   const totalBank = $derived(bankAccounts.reduce((sum, a) => sum + a.balanceCents, 0));
   const activeGroup = $derived(groups.find((g) => g.itemId === selectedItemId) ?? groups[0] ?? null);
 
@@ -177,8 +177,8 @@
                       {/if}
                     </div>
                     <div class="card-amount">
-                      <small class="hint">Fatura atual</small>
-                      <strong class="number">{privacy.mask(brl(card.balanceCents))}</strong>
+                      <small class="hint">{cardBillLabel(card)}</small>
+                      <strong class="number">{privacy.mask(brl(cardBillCents(card)))}</strong>
                     </div>
                     {#if limit > 0}
                       <Bar value={ratio} color={ratio > 0.85 ? 'var(--red)' : 'var(--orange)'} label="Uso do limite" />
@@ -225,8 +225,8 @@
                 </div>
                 <div class="card-name">{card.name}</div>
                 <div class="card-amount">
-                  <small class="hint">Fatura atual</small>
-                  <strong class="number">{privacy.mask(brl(card.balanceCents))}</strong>
+                  <small class="hint">{cardBillLabel(card)}</small>
+                  <strong class="number">{privacy.mask(brl(cardBillCents(card)))}</strong>
                 </div>
                 {#if limit > 0}
                   <Bar value={ratio} color={ratio > 0.85 ? 'var(--red)' : 'var(--orange)'} label="Uso do limite" />
