@@ -81,6 +81,7 @@ button.danger-button {
 }
 button.icon-button {
   background: none;
+  color: inherit;
   padding: 4px 6px;
   opacity: 0.6;
 }

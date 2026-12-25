@@ -28,8 +28,10 @@ export interface MonthBillSummary {
   /** Ex.: "Dezembro de 2026" */
   longLabel: string;
   totalCents: number;
-  /** True quando o mês só tem faturas abertas ou previstas (nenhuma fechada/paga). */
-  isFuture: boolean;
+  /** Partes do total. No mesmo mês, um cartão pode já ter fechado e outro não. */
+  closedCents: number;
+  openCents: number;
+  projectedCents: number;
   items: MonthBillCardItem[];
   categories: MonthBillCategory[];
 }
@@ -42,7 +44,12 @@ function shortLabel(month: string): string {
   return `${name}/${String(year).slice(-2)}`;
 }
 
-/** Agrupa faturas por mês para todos os cartões ou para um cartão específico. */
+function nextMonth(month: string): string {
+  const [year, m] = month.split('-').map(Number);
+  return m === 12 ? `${year + 1}-01` : `${year}-${String(m + 1).padStart(2, '0')}`;
+}
+
+/** Agrupa faturas por mês, sem pular meses vazios, para todos os cartões ou para um cartão específico. */
 export function aggregateMonthlyBills(cards: CardBills[], selectedAccountId: string | 'all'): MonthBillSummary[] {
   const filtered = selectedAccountId === 'all' ? cards : cards.filter((c) => c.accountId === selectedAccountId);
   const colorByItem = new Map<string, string>();
@@ -83,11 +90,22 @@ export function aggregateMonthlyBills(cards: CardBills[], selectedAccountId: str
     }
   }
 
+  const known = [...map.keys()].toSorted();
+  const last = known.at(-1);
+  if (last) {
+    for (let month = known[0]; month < last; month = nextMonth(month)) {
+      if (!map.has(month)) map.set(month, []);
+    }
+  }
+
   return [...map.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([month, items]) => {
       const sorted = items.toSorted((a, b) => b.amountCents - a.amountCents);
-      const hasClosed = sorted.some((item) => item.status === 'paid' || item.status === 'closed');
+      const sum = (list: MonthBillCardItem[]) => list.reduce((total, item) => total + item.amountCents, 0);
+      const openCents = sum(sorted.filter((item) => item.status === 'open'));
+      const projectedCents = sum(sorted.filter((item) => item.status === 'projected'));
+      const totalCents = sum(sorted);
       const categories = [...(catMap.get(month)?.entries() ?? [])]
         .map(([id, cents]) => ({ id, cents }))
         .toSorted((a, b) => b.cents - a.cents);
@@ -95,20 +113,20 @@ export function aggregateMonthlyBills(cards: CardBills[], selectedAccountId: str
         month,
         shortLabel: shortLabel(month),
         longLabel: formatMonthTitle(month),
-        totalCents: sorted.reduce((sum, item) => sum + item.amountCents, 0),
-        isFuture: !hasClosed,
+        totalCents,
+        closedCents: totalCents - openCents - projectedCents,
+        openCents,
+        projectedCents,
         items: sorted,
         categories,
       };
     });
 }
 
-/** Escolhe o mês inicial: o atual se existir, senão o próximo futuro, senão o último disponível. */
-export function defaultBillMonth(months: MonthBillSummary[], currentMonth: string): string | null {
-  if (months.length === 0) return null;
-  if (months.some((m) => m.month === currentMonth)) return currentMonth;
-  const upcoming = months.find((m) => m.month > currentMonth);
-  return upcoming?.month ?? months.at(-1)?.month ?? null;
+/** Escolhe o mês inicial: o primeiro com fatura aberta, senão o primeiro previsto, senão o último. */
+export function defaultBillMonth(months: MonthBillSummary[]): string | null {
+  const has = (status: string) => months.find((m) => m.items.some((item) => item.status === status));
+  return (has('open') ?? has('projected') ?? months.at(-1))?.month ?? null;
 }
 
 export function billStatusLabel(status: string): string {

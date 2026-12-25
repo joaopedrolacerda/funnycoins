@@ -11,7 +11,6 @@
     defaultBillMonth,
     formatDueDay,
   } from '../lib/cardBills';
-  import { monthKey } from '../lib/dates';
   import { catalog } from '../lib/game';
   import { brl } from '../lib/money';
   import { privacy } from '../lib/privacy.svelte';
@@ -59,20 +58,43 @@
       return;
     }
     if (!selectedMonth || !months.some((m) => m.month === selectedMonth)) {
-      selectedMonth = defaultBillMonth(months, monthKey(Date.now()));
+      selectedMonth = defaultBillMonth(months);
     }
   });
 
   const selectedIndex = $derived(months.findIndex((m) => m.month === selectedMonth));
   const current = $derived(selectedIndex >= 0 ? months[selectedIndex] : null);
 
+  // Cada cartão fecha num dia: ao trocar, volta para a fatura aberta dele.
+  function selectCard(accountId: string) {
+    selectedCard = accountId;
+    selectedMonth = defaultBillMonth(aggregateMonthlyBills(cards ?? [], accountId));
+  }
+
   function stepMonth(delta: number) {
     const next = selectedIndex + delta;
     if (next >= 0 && next < months.length) selectedMonth = months[next].month;
   }
 
-  const totalPast = $derived(months.filter((m) => !m.isFuture).reduce((s, m) => s + m.totalCents, 0));
-  const totalFuture = $derived(months.filter((m) => m.isFuture).reduce((s, m) => s + m.totalCents, 0));
+  const totalClosed = $derived(months.reduce((s, m) => s + m.closedCents, 0));
+  const totalOpen = $derived(months.reduce((s, m) => s + m.openCents, 0));
+  const totalProjected = $derived(months.reduce((s, m) => s + m.projectedCents, 0));
+
+  /** Partes da barra, de cima para baixo. */
+  const parts = (month: (typeof months)[number]) =>
+    [
+      { kind: 'projected', cents: month.projectedCents },
+      { kind: 'open', cents: month.openCents },
+      { kind: 'closed', cents: month.closedCents },
+    ].filter((part) => part.cents > 0);
+
+  function monthHint(month: (typeof months)[number]): string {
+    if (month.items.length === 0) return 'Sem fatura neste mês';
+    if (month.closedCents > 0 && month.openCents > 0) return 'Parte já fechou, parte ainda está aberta';
+    if (month.openCents > 0) return 'Fatura aberta, ainda recebendo compras';
+    if (month.projectedCents > 0) return 'Previsão pelas parcelas já compradas';
+    return 'Por cartão';
+  }
 </script>
 
 <div class="page">
@@ -91,7 +113,7 @@
       <div class="header">
         <div>
           <h3 class="section-label"><Icon name="creditCard" size="14px" /> Faturas por mês</h3>
-          <p class="hint">Histórico de faturas fechadas e previsão de parcelas futuras.</p>
+          <p class="hint">Faturas fechadas, a que está aberta e a previsão das parcelas.</p>
         </div>
         <button
           type="button"
@@ -114,7 +136,7 @@
             type="button"
             class="chip small"
             class:selected={selectedCard === 'all'}
-            onclick={() => (selectedCard = 'all')}
+            onclick={() => selectCard('all')}
           >
             Todos ({cards.length})
           </button>
@@ -123,7 +145,7 @@
               type="button"
               class="chip small card-chip"
               class:selected={selectedCard === card.accountId}
-              onclick={() => (selectedCard = card.accountId)}
+              onclick={() => selectCard(card.accountId)}
             >
               <span class="dot" style="background: {bankColor(card.institution, index)}" aria-hidden="true"></span>
               {card.institution}{card.number ? ` ••${card.number.slice(-4)}` : ''}
@@ -140,23 +162,28 @@
         <div class="summary-row">
           <div class="summary-box">
             <small class="hint">Fechadas no período</small>
-            <strong class="number">{privacy.mask(brl(totalPast))}</strong>
+            <strong class="number">{privacy.mask(brl(totalClosed))}</strong>
           </div>
-          <div class="summary-box future">
-            <small class="hint">Abertas & previstas</small>
-            <strong class="number">{privacy.mask(brl(totalFuture))}</strong>
+          <div class="summary-box open">
+            <small class="hint">Em aberto agora</small>
+            <strong class="number">{privacy.mask(brl(totalOpen))}</strong>
+          </div>
+          <div class="summary-box">
+            <small class="hint">Parcelas previstas</small>
+            <strong class="number">{privacy.mask(brl(totalProjected))}</strong>
           </div>
         </div>
 
         <div class="legend" aria-hidden="true">
           <span><i class="key closed"></i>Fechadas / pagas</span>
-          <span><i class="key future"></i>Abertas / previstas</span>
+          <span><i class="key open"></i>Em aberto</span>
+          <span><i class="key projected"></i>Previstas</span>
         </div>
 
         <div class="bars-scroll" role="listbox" aria-label="Faturas por mês">
           <div class="bars">
             {#each months as month (month.month)}
-              {@const h = Math.max(6, Math.round((month.totalCents / maxCents) * 120))}
+              {@const h = month.totalCents > 0 ? Math.max(6, Math.round((month.totalCents / maxCents) * 120)) : 2}
               {@const active = month.month === selectedMonth}
               <button
                 type="button"
@@ -164,13 +191,16 @@
                 aria-selected={active}
                 class="bar-col"
                 class:active
-                class:future={month.isFuture}
                 onclick={() => (selectedMonth = month.month)}
                 title="{month.longLabel}: {privacy.mask(brl(month.totalCents))}"
               >
                 <span class="bar-val number">{privacy.hidden ? '••' : Math.round(month.totalCents / 100)}</span>
                 <span class="bar-track">
-                  <span class="bar-fill" style="height: {h}px"></span>
+                  <span class="bar-fill" style="height: {h}px">
+                    {#each parts(month) as part (part.kind)}
+                      <span class="bar-part {part.kind}" style="flex-grow: {part.cents}"></span>
+                    {/each}
+                  </span>
                 </span>
                 <span class="bar-lbl">{month.shortLabel}</span>
               </button>
@@ -197,7 +227,7 @@
               <div>
                 <h3>{current.longLabel}</h3>
                 <small class="hint">
-                  {current.isFuture ? 'Projeção por compras pós-fechamento e parcelas pendentes' : 'Por cartão'}
+                  {monthHint(current)}
                 </small>
               </div>
               <button
@@ -297,7 +327,7 @@
   .summary-box strong {
     font-size: 1.2rem;
   }
-  .summary-box.future strong {
+  .summary-box.open strong {
     color: var(--series-out);
   }
   .legend {
@@ -318,11 +348,17 @@
     border-radius: 3px;
     display: inline-block;
   }
-  .key.closed {
+  .key.closed,
+  .bar-part.closed {
     background: var(--series-in);
   }
-  .key.future {
+  .key.open,
+  .bar-part.open {
     background: var(--series-out);
+  }
+  .key.projected,
+  .bar-part.projected {
+    background: color-mix(in srgb, var(--series-out) 45%, var(--surface));
   }
   .bars-scroll {
     overflow-x: auto;
@@ -368,12 +404,15 @@
   .bar-fill {
     width: 26px;
     border-radius: 8px 8px 4px 4px;
-    background: var(--series-in);
-    opacity: 0.72;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background: var(--track);
+    opacity: 0.8;
     transition: opacity 0.15s ease, transform 0.15s ease;
   }
-  .bar-col.future .bar-fill {
-    background: var(--series-out);
+  .bar-part {
+    flex: 0 0 0;
   }
   .bar-col.active .bar-fill {
     opacity: 1;
