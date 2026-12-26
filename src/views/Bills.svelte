@@ -4,7 +4,7 @@
   import Bar from '../components/Bar.svelte';
   import { app } from '../lib/app.svelte';
   import { addSuggestedBill, payBill } from '../lib/actions';
-  import { suggestBills, type BillSuggestion, type MatchedBill } from '../lib/billSuggestions';
+  import { readIgnoredBills, saveIgnoredBills, suggestBills, type BillSuggestion, type MatchedBill } from '../lib/billSuggestions';
   import type { Snapshot } from '../lib/game';
   import { brl } from '../lib/money';
   import { privacy } from '../lib/privacy.svelte';
@@ -21,15 +21,7 @@
       .toSorted((a, b) => a.bill.data.dueDay - b.bill.data.dueDay),
   );
   // Sugestões: pagamentos que se repetem todo mês nos lançamentos (os dos bancos, principalmente).
-  const IGNORED_KEY = 'myapp.billIgnored';
-  function readIgnored(): string[] {
-    try {
-      return JSON.parse(localStorage.getItem(IGNORED_KEY) ?? '[]');
-    } catch {
-      return [];
-    }
-  }
-  let ignored = $state<string[]>(readIgnored());
+  let ignored = $state<string[]>(readIgnoredBills());
   const suggestions = $derived(
     suggestBills(
       app.store.active('cashEntry').map((record) => record.data),
@@ -41,11 +33,7 @@
 
   function ignore(suggestion: BillSuggestion) {
     ignored = [...ignored, suggestion.key];
-    try {
-      localStorage.setItem(IGNORED_KEY, JSON.stringify(ignored));
-    } catch {
-      // Sem armazenamento: a sugestão volta ao recarregar.
-    }
+    saveIgnoredBills(ignored);
   }
 
   const monthTotal = $derived(bills.reduce((sum, { bill }) => sum + bill.data.amountCents, 0));

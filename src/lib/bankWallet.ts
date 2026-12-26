@@ -67,3 +67,21 @@ export function groupAccountsByBank(accounts: BankAccount[]): BankGroup[] {
   }
   return [...map.values()];
 }
+
+export interface WalletTotals {
+  bankCents: number;
+  invoicesCents: number;
+  bankCount: number;
+  cardCount: number;
+}
+
+export function walletTotals(accounts: BankAccount[]): WalletTotals {
+  const cards = accounts.filter((account) => account.kind === 'CREDIT');
+  const banks = accounts.filter((account) => account.kind !== 'CREDIT');
+  return {
+    bankCents: banks.reduce((sum, account) => sum + account.balanceCents, 0),
+    invoicesCents: cards.reduce((sum, card) => sum + cardBillCents(card), 0),
+    bankCount: banks.length,
+    cardCount: cards.length,
+  };
+}

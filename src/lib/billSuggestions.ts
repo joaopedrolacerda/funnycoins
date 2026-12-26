@@ -119,3 +119,22 @@ export function newPaidMonths(bill: MatchedBill, entries: CashEntryData[]): stri
     .filter((month) => !paid.has(month));
   return [...new Set(months)].sort();
 }
+
+const IGNORED_KEY = 'myapp.billIgnored';
+
+/** Sugestões que a pessoa mandou ignorar neste navegador. */
+export function readIgnoredBills(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(IGNORED_KEY) ?? '[]');
+  } catch {
+    return [];
+  }
+}
+
+export function saveIgnoredBills(keys: string[]): void {
+  try {
+    localStorage.setItem(IGNORED_KEY, JSON.stringify(keys));
+  } catch {
+    // Sem armazenamento: a sugestão volta ao recarregar.
+  }
+}

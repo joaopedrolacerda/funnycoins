@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Entradas e saídas por mês, em barras lado a lado, com dica ao passar o mouse (ou focar pelo teclado).
+  // Entradas, saídas e sobra por mês, em barras lado a lado, com dica ao passar o mouse (ou focar pelo teclado).
   import { brl } from '../lib/money';
   import { compactBrl, niceMax, type MonthFlow } from '../lib/charts';
   import { privacy } from '../lib/privacy.svelte';
@@ -8,8 +8,8 @@
 
   // Largura medida em pixels e altura fixa: o texto do eixo não cresce nem encolhe com a tela.
   let width = $state(340);
-  const height = 180;
-  const pad = { top: 8, right: 4, bottom: 22, left: 56 };
+  const height = 198;
+  const pad = { top: 8, right: 4, bottom: 40, left: 56 };
   const plotW = $derived(Math.max(width - pad.left - pad.right, 60));
   const plotH = height - pad.top - pad.bottom;
 
@@ -29,6 +29,8 @@
     return `M${x},${base}V${yTop + r}Q${x},${yTop} ${x + r},${yTop}H${x + barW - r}Q${x + barW},${yTop} ${x + barW},${yTop + r}V${base}Z`;
   }
 
+  const net = (month: MonthFlow) => month.incomeCents - month.expenseCents;
+
   let active = $state<number | null>(null);
   const tip = $derived(active == null ? null : months[active]);
   const tipLeft = $derived(active == null ? 0 : ((pad.left + groupW * (active + 0.5)) / width) * 100);
@@ -47,13 +49,18 @@
         <text class="axis" x={pad.left - 6} y={y(tick)} text-anchor="end" dominant-baseline="middle">{compactBrl(tick)}</text>
       {/each}
 
+      <text class="axis" x={pad.left - 6} y={height - 6} text-anchor="end">Sobra</text>
+
       {#each months as month, i (month.key)}
         {@const x0 = pad.left + groupW * i + (groupW - (barW * 2 + 2)) / 2}
         <g class:dim={active != null && active !== i}>
           <path class="income" d={bar(x0, month.incomeCents)} />
           <path class="expense" d={bar(x0 + barW + 2, month.expenseCents)} />
         </g>
-        <text class="axis" x={pad.left + groupW * (i + 0.5)} y={height - 6} text-anchor="middle">{month.label}</text>
+        <text class="axis" x={pad.left + groupW * (i + 0.5)} y={height - 24} text-anchor="middle">{month.label}</text>
+        <text class="axis net" class:short={net(month) < 0} x={pad.left + groupW * (i + 0.5)} y={height - 6} text-anchor="middle"
+          >{privacy.hidden ? '••' : `${net(month) < 0 ? '−' : ''}${compactBrl(Math.abs(net(month))).replace('R$ ', '')}`}</text
+        >
         <!-- Área de toque maior que as barras: o mês inteiro. -->
         <rect
           class="hit"
@@ -82,15 +89,18 @@
     {/if}
   </div>
 
-  <table class="sr-only">
-    <caption>Entradas e saídas por mês</caption>
-    <thead><tr><th>Mês</th><th>Entradas</th><th>Saídas</th></tr></thead>
-    <tbody>
-      {#each months as month (month.key)}
-        <tr><td>{month.longLabel}</td><td>{brl(month.incomeCents)}</td><td>{brl(month.expenseCents)}</td></tr>
-      {/each}
-    </tbody>
-  </table>
+  <!-- A classe vai na div: tabela ignora a largura de 1px e criaria rolagem lateral. -->
+  <div class="sr-only">
+    <table>
+      <caption>Entradas e saídas por mês</caption>
+      <thead><tr><th>Mês</th><th>Entradas</th><th>Saídas</th><th>Sobra</th></tr></thead>
+      <tbody>
+        {#each months as month (month.key)}
+          <tr><td>{month.longLabel}</td><td>{brl(month.incomeCents)}</td><td>{brl(month.expenseCents)}</td><td>{brl(net(month))}</td></tr>
+        {/each}
+      </tbody>
+    </table>
+  </div>
 </div>
 
 <style>
@@ -196,5 +206,12 @@
     overflow: hidden;
     clip: rect(0 0 0 0);
     white-space: nowrap;
+  }
+  .axis.net {
+    font-weight: 700;
+    fill: var(--text);
+  }
+  .axis.net.short {
+    fill: var(--series-out);
   }
 </style>

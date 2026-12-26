@@ -53,7 +53,7 @@ Os dois precisam ficar iguais: ao mudar um, copie para o outro.
 ```
 src/lib/          lógica testável: store, sync, api, game (ponte WASM), actions, money, dates, pet
 src/lib/rules/pkg WASM das regras (gerado, no git)
-src/components/   Pet (bichinho em SVG), Icon, CurrencyInput, Modal, Ring, Bar, StepDots e gráficos (PaceChart, CategoryChart, NetChart, FlowChart)
+src/components/   Pet (bichinho em SVG), Icon, CurrencyInput, Modal, Ring, Bar, StepDots e gráficos (MonthSpending, CategoryChart, FlowChart)
 src/views/        PetHome, Journey, CashFlow, Bills, Investments, Account
 src/forms/        ProfileForm, GainWizard, EntryForm, BillForm, ReserveForm, InvestmentForm
 fixtures/         casos das regras do jogo (cópia dos fixtures do app)
@@ -69,9 +69,14 @@ fixtures/         casos das regras do jogo (cópia dos fixtures do app)
   - `POST /v1/auth/code` entra com o código. Aceita minúsculas, espaços e hífens.
   - O site guarda o código junto da sessão, no `localStorage`, para mostrá-lo na aba Conta.
   - O formato fica em `src/lib/accountCode.ts` e precisa ser igual ao de `rust/backend/src/auth.rs`, no repositório do backend.
-- Gráficos na casa do bichinho (`PetHome`), nesta ordem: ritmo dos gastos no mês contra o mês passado (`PaceChart`),
-  gastos do mês por categoria (`CategoryChart`), quanto sobrou por mês (`NetChart`) e entradas e saídas dos últimos
-  6 meses (`FlowChart`). As somas ficam em `src/lib/charts.ts`, com testes. Cores azul (entradas) e laranja
+- **Insights, Visão geral** (`src/views/Insights.svelte`): responde "como está o mês?". Seletor de mês, frase com a sobra e
+  "O que mudou" (`MonthHeadline`), gastos por categoria ou lugar (`MonthSpending`), 6 meses com a sobra (`FlowChart`) e o
+  resumo do que se tem hoje. Tocar num item abre as compras (`PurchasesModal`).
+  - As contas ficam em `src/lib/monthReview.ts`, com testes: mês atual compara até o mesmo dia do anterior; variação só
+    aparece com R$ 50 ou mais e 15% ou mais; no máximo 4 mudanças; compra parcelada não é conta nova.
+  - Os saldos dos bancos vêm de `src/lib/wallet.svelte.ts`, buscados uma vez. A Carteira completa fica em Contas & Ativos.
+  - Desenho em `docs/superpowers/specs/2026-12-25-insights-design.md`.
+- Gráficos: as somas ficam em `src/lib/charts.ts`, com testes. Cores azul (entradas) e laranja
   (saídas) validadas para daltonismo, em claro e escuro; não use verde e vermelho juntos em gráfico.
 - **Reações do bichinho** (`src/lib/reactions.ts`): camada passageira por cima do humor do jogo, que não muda as regras.
   Susto com gasto grande recente, preocupação com o ritmo do mês, festa com salário ou entrada grande, orgulho por

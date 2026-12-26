@@ -88,6 +88,9 @@ button.icon-button {
 button.icon-button:hover {
   opacity: 1;
 }
+button.icon-button:disabled {
+  opacity: 0.2;
+}
 button.chip {
   padding: 8px 12px;
   border-radius: 99px;

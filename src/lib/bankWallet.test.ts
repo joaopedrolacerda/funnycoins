@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BankAccount } from './api';
-import { bankColor, cardBillCents, cardBillLabel, groupAccountsByBank } from './bankWallet';
+import { bankColor, cardBillCents, cardBillLabel, groupAccountsByBank, walletTotals } from './bankWallet';
 
 function acct(partial: Partial<BankAccount> & Pick<BankAccount, 'id' | 'itemId' | 'institution' | 'kind' | 'balanceCents'>): BankAccount {
   return {
@@ -44,5 +44,11 @@ describe('bankWallet', () => {
     expect([card, paid, unknown].map(cardBillCents)).toEqual([80_000, 0, 500_000]);
     expect([card, paid, unknown].map(cardBillLabel)).toEqual(['Fatura atual', 'Fatura atual', 'Limite usado']);
     expect(groupAccountsByBank([card, paid])[0].creditBalanceCents).toBe(80_000);
+  });
+
+  it('soma contas e faturas para o resumo', () => {
+    const bank = acct({ id: '1', itemId: 'i1', institution: 'Itau', kind: 'BANK', balanceCents: 10_000 });
+    const card = acct({ id: '2', itemId: 'i1', institution: 'Itau', kind: 'CREDIT', balanceCents: 500_000, openBillCents: 80_000 });
+    expect(walletTotals([bank, card])).toEqual({ bankCents: 10_000, invoicesCents: 80_000, bankCount: 1, cardCount: 1 });
   });
 });

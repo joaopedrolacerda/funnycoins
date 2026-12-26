@@ -2,75 +2,24 @@
   import Icon from './Icon.svelte';
   import Bar from './Bar.svelte';
   import { app } from '../lib/app.svelte';
-  import { api, ApiError, type BankAccount, type UnavailableBank } from '../lib/api';
-  import { cardBillCents, cardBillLabel, groupAccountsByBank } from '../lib/bankWallet';
+    import { cardBillCents, cardBillLabel, groupAccountsByBank, walletTotals } from '../lib/bankWallet';
   import { brl } from '../lib/money';
   import { privacy } from '../lib/privacy.svelte';
+  import { wallet } from '../lib/wallet.svelte';
 
-  interface WalletTotals {
-    bankCents: number;
-    invoicesCents: number;
-    bankCount: number;
-    cardCount: number;
-  }
-
-  let { onloaded }: { onloaded?: (totals: WalletTotals) => void } = $props();
-
-  let accounts = $state<BankAccount[] | null>(null);
-  let unavailable = $state<UnavailableBank[]>([]);
-  let loading = $state(false);
-  let error = $state('');
+  // Quem busca os saldos é a tela de Insights; aqui só mostra e atualiza.
+  const accounts = $derived(wallet.accounts);
+  const unavailable = $derived(wallet.unavailable);
+  const loading = $derived(wallet.loading);
+  const error = $derived(wallet.error);
   let view = $state<'wallet' | 'cards'>('wallet');
   let selectedItemId = $state<string | null>(null);
-
-  async function load(token: string) {
-    loading = true;
-    error = '';
-    try {
-      const response = await api.bankAccounts(token);
-      accounts = response.accounts;
-      unavailable = response.unavailable ?? [];
-      if (!selectedItemId && response.accounts.length > 0) {
-        selectedItemId = response.accounts[0].itemId;
-      }
-    } catch (failure) {
-      if (failure instanceof ApiError && failure.status === 404) {
-        accounts = null;
-        unavailable = [];
-      } else {
-        error = failure instanceof Error ? failure.message : 'Não foi possível carregar os saldos.';
-      }
-    } finally {
-      loading = false;
-    }
-  }
-
-  $effect(() => {
-    const token = app.session?.token;
-    if (!token) {
-      accounts = null;
-      unavailable = [];
-      return;
-    }
-    void load(token);
-  });
 
   const groups = $derived(groupAccountsByBank(accounts ?? []));
   const creditCards = $derived((accounts ?? []).filter((a) => a.kind === 'CREDIT'));
   const bankAccounts = $derived((accounts ?? []).filter((a) => a.kind !== 'CREDIT'));
-  const totalInvoices = $derived(creditCards.reduce((sum, a) => sum + cardBillCents(a), 0));
-  const totalBank = $derived(bankAccounts.reduce((sum, a) => sum + a.balanceCents, 0));
+  const totals = $derived(walletTotals(accounts ?? []));
   const activeGroup = $derived(groups.find((g) => g.itemId === selectedItemId) ?? groups[0] ?? null);
-
-  $effect(() => {
-    if (!onloaded) return;
-    onloaded({
-      bankCents: totalBank,
-      invoicesCents: totalInvoices,
-      bankCount: bankAccounts.length,
-      cardCount: creditCards.length,
-    });
-  });
 </script>
 
 {#if app.session && accounts !== null && (accounts.length > 0 || unavailable.length > 0 || loading || error)}
@@ -95,7 +44,7 @@
           type="button"
           class="secondary small"
           disabled={loading}
-          onclick={() => app.session && void load(app.session.token)}
+          onclick={() => app.session && void wallet.load(app.session.token)}
           aria-label="Atualizar saldos dos cartões"
         >
           <Icon name="refresh" size="14px" />
@@ -112,12 +61,12 @@
       <div class="summary-tiles">
         <div class="tile green-tile">
           <span class="tile-label"><Icon name="landmark" size="14px" /> Contas</span>
-          <strong class="tile-value number">{privacy.mask(brl(totalBank))}</strong>
+          <strong class="tile-value number">{privacy.mask(brl(totals.bankCents))}</strong>
           <small>{bankAccounts.length} {bankAccounts.length === 1 ? 'conta bancária' : 'contas bancárias'}</small>
         </div>
         <div class="tile purple-tile">
           <span class="tile-label"><Icon name="creditCard" size="14px" /> Faturas em aberto</span>
-          <strong class="tile-value number">{privacy.mask(brl(totalInvoices))}</strong>
+          <strong class="tile-value number">{privacy.mask(brl(totals.invoicesCents))}</strong>
           <small>{creditCards.length} {creditCards.length === 1 ? 'cartão de crédito' : 'cartões de crédito'}</small>
         </div>
       </div>

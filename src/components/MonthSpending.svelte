@@ -1,34 +1,27 @@
 <script lang="ts">
-  // Gráfico interativo de rosca + barras ranqueadas mostrando onde mais se gasta.
+  // Para onde foi o dinheiro do mês: rosca e ranking, por categoria ou lugar. Tocar abre as compras.
   import Icon from './Icon.svelte';
   import { categoryIcon } from '../lib/icons';
   import {
     topSpendingBreakdown,
     type SpendingGroupBy,
     type SpendingSlice,
-    type SpendingWindowMonths,
   } from '../lib/insights';
   import { brl, pct } from '../lib/money';
   import { privacy } from '../lib/privacy.svelte';
-  import type { CashEntryData } from '../lib/records';
+  import type { SyncRecord } from '../lib/records';
 
   interface Props {
-    entries: CashEntryData[];
+    /** Lançamentos do mês mostrado. */
+    entries: SyncRecord<'cashEntry'>[];
     categoryTitle: (id: string) => string;
+    onopen: (groupBy: SpendingGroupBy, item: SpendingSlice, shown: string[]) => void;
   }
 
-  let { entries, categoryTitle }: Props = $props();
+  let { entries, categoryTitle, onopen }: Props = $props();
 
-  let months = $state<SpendingWindowMonths>(3);
-  let groupBy = $state<SpendingGroupBy>('merchant');
+  let groupBy = $state<SpendingGroupBy>('category');
   let hoveredId = $state<string | null>(null);
-  let pinnedId = $state<string | null>(null);
-
-  const periodOptions: { value: SpendingWindowMonths; label: string; heading: string }[] = [
-    { value: 1, label: 'Este mês', heading: 'Este mês' },
-    { value: 3, label: '3 meses', heading: 'Últimos 3 meses' },
-    { value: 6, label: '6 meses', heading: 'Últimos 6 meses' },
-  ];
 
   const sliceColors = [
     'var(--slice-0)',
@@ -39,20 +32,19 @@
     'var(--slice-rest)',
   ];
 
-  const now = Date.now();
+  // Os lançamentos já vêm só do mês mostrado: a janela é o mês de qualquer um deles.
   const breakdown = $derived(
-    topSpendingBreakdown(entries, now, {
-      months,
-      groupBy,
-      top: 6,
-      categoryTitle,
-    }),
+    topSpendingBreakdown(
+      entries.map((entry) => entry.data),
+      entries[0]?.data.date ?? Date.now(),
+      { months: 1, groupBy, top: 6, categoryTitle },
+    ),
   );
+  const open = (item: SpendingSlice) => onopen(groupBy, item, breakdown.items.map((other) => other.id));
 
   const maxCents = $derived(Math.max(1, ...breakdown.items.map((item) => item.cents)));
-  const activeId = $derived(hoveredId ?? pinnedId);
+  const activeId = $derived(hoveredId);
   const activeItem = $derived(breakdown.items.find((item) => item.id === activeId) ?? null);
-  const periodHeading = $derived(periodOptions.find((p) => p.value === months)?.heading ?? 'Período');
 
   const r = 52;
   const circumference = 2 * Math.PI * r;
@@ -77,26 +69,15 @@
     });
   });
 
-  function setPeriod(next: SpendingWindowMonths) {
-    months = next;
-    hoveredId = null;
-    pinnedId = null;
-  }
-
   function setGroupBy(next: SpendingGroupBy) {
     groupBy = next;
     hoveredId = null;
-    pinnedId = null;
   }
 
-  function togglePin(id: string) {
-    pinnedId = pinnedId === id ? null : id;
-  }
-
-  function handleSliceKeydown(event: KeyboardEvent, id: string) {
+  function handleSliceKeydown(event: KeyboardEvent, item: SpendingSlice) {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      togglePin(id);
+      open(item);
     }
   }
 </script>
@@ -104,47 +85,34 @@
 <section class="card top-spending">
   <header class="head">
     <h3 class="section-label">
-      <Icon name="pieChart" size="14px" /> Onde você anda gastando mais
+      <Icon name="pieChart" size="14px" /> Para onde foi
     </h3>
 
     <div class="controls">
       <div class="segmented" role="group" aria-label="Agrupar gastos">
         <button
           type="button"
-          class:active={groupBy === 'merchant'}
-          aria-pressed={groupBy === 'merchant'}
-          onclick={() => setGroupBy('merchant')}
-        >
-          Por lugar
-        </button>
-        <button
-          type="button"
           class:active={groupBy === 'category'}
           aria-pressed={groupBy === 'category'}
           onclick={() => setGroupBy('category')}
         >
-          Por categoria
+          Categorias
+        </button>
+        <button
+          type="button"
+          class:active={groupBy === 'merchant'}
+          aria-pressed={groupBy === 'merchant'}
+          onclick={() => setGroupBy('merchant')}
+        >
+          Lugares
         </button>
       </div>
 
-      <div class="periods" role="group" aria-label="Período">
-        {#each periodOptions as opt (opt.value)}
-          <button
-            type="button"
-            class="chip small"
-            class:selected={months === opt.value}
-            aria-pressed={months === opt.value}
-            onclick={() => setPeriod(opt.value)}
-          >
-            {opt.label}
-          </button>
-        {/each}
-      </div>
     </div>
   </header>
 
   {#if breakdown.items.length === 0}
-    <p class="hint">Nenhum gasto registrado nesse período.</p>
+    <p class="hint">Nenhum gasto neste mês.</p>
   {:else}
     <div class="layout">
       <div class="ring-wrap">
@@ -166,11 +134,10 @@
               role="button"
               tabindex="0"
               aria-label="{seg.item.label}: {privacy.mask(brl(seg.item.cents))} ({pct(seg.item.share)})"
-              aria-pressed={pinnedId === seg.item.id}
               onmouseenter={() => (hoveredId = seg.item.id)}
               onmouseleave={() => (hoveredId = null)}
-              onclick={() => togglePin(seg.item.id)}
-              onkeydown={(e) => handleSliceKeydown(e, seg.item.id)}
+              onclick={() => open(seg.item)}
+              onkeydown={(e) => handleSliceKeydown(e, seg.item)}
             />
           {/each}
         </svg>
@@ -181,7 +148,7 @@
             <strong class="number">{privacy.mask(brl(activeItem.cents))}</strong>
             <small class="center-meta">{pct(activeItem.share)} · {activeItem.count}x</small>
           {:else}
-            <small class="center-label">{periodHeading}</small>
+            <small class="center-label">Total</small>
             <strong class="number">{privacy.mask(brl(breakdown.totalCents))}</strong>
             <small class="center-meta">
               {breakdown.totalCount} {breakdown.totalCount === 1 ? 'gasto' : 'gastos'}
@@ -201,10 +168,9 @@
               class="row"
               class:active={isActive}
               class:dimmed={isDimmed}
-              aria-pressed={pinnedId === item.id}
               onmouseenter={() => (hoveredId = item.id)}
               onmouseleave={() => (hoveredId = null)}
-              onclick={() => togglePin(item.id)}
+              onclick={() => open(item)}
             >
               <span class="dot" style="background: {color}" aria-hidden="true"></span>
               <span class="icon-wrap" aria-hidden="true">
@@ -224,12 +190,6 @@
       </ul>
     </div>
 
-    {#if months > 1 && breakdown.totalCents > 0}
-      <p class="hint foot-note">
-        Média mensal no período:
-        <strong class="number">{privacy.mask(brl(Math.round(breakdown.totalCents / months)))}</strong>
-      </p>
-    {/if}
   {/if}
 </section>
 
@@ -287,16 +247,6 @@
     background: var(--surface);
     color: var(--text);
     box-shadow: 0 1px 2px light-dark(rgb(15 23 42 / 0.08), rgb(0 0 0 / 0.35));
-  }
-
-  .periods {
-    display: inline-flex;
-    gap: 4px;
-  }
-  .periods .chip.small {
-    padding: 5px 11px;
-    font-size: 0.8rem;
-    font-weight: 600;
   }
 
   .layout {
@@ -445,9 +395,5 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  .foot-note {
-    margin: 0;
-    font-size: 0.8rem;
   }
 </style>

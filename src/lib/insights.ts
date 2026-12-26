@@ -24,72 +24,6 @@ export interface SpendingBreakdown {
   items: SpendingSlice[];
 }
 
-export interface CategoryDiffSlice {
-  id: string;
-  cents: number;
-  previousCents: number;
-  /** Variação percentual em relação ao mesmo período do mês passado (null se mês passado foi 0). */
-  diffPct: number | null;
-}
-
-/**
- * Gastos do mês de `now` por categoria, comparados com o mesmo período (dia 1 até o dia de `now`)
- * do mês anterior.
- */
-export function expensesByCategoryWithDiff(
-  entries: Pick<CashEntryData, 'amountCents' | 'date' | 'kind' | 'category'>[],
-  now: number,
-  top = 6,
-): CategoryDiffSlice[] {
-  const today = new Date(now);
-  const currentKey = monthKey(now);
-  const dayLimit = today.getDate();
-  const prevDate = new Date(today.getFullYear(), today.getMonth() - 1, 15, 12);
-  const prevKey = monthKey(prevDate.getTime());
-
-  const currentTotals = new Map<string, number>();
-  const prevTotals = new Map<string, number>();
-
-  for (const entry of entries) {
-    if (entry.kind !== 'expense') continue;
-    const key = monthKey(entry.date);
-    if (key === currentKey) {
-      currentTotals.set(entry.category, (currentTotals.get(entry.category) ?? 0) + entry.amountCents);
-    } else if (key === prevKey && new Date(entry.date).getDate() <= dayLimit) {
-      prevTotals.set(entry.category, (prevTotals.get(entry.category) ?? 0) + entry.amountCents);
-    }
-  }
-
-  const calcDiff = (curr: number, prev: number) => (prev > 0 ? Math.round(((curr - prev) / prev) * 100) : null);
-
-  const sorted = [...currentTotals]
-    .map(([id, cents]) => {
-      const previousCents = prevTotals.get(id) ?? 0;
-      return { id, cents, previousCents, diffPct: calcDiff(cents, previousCents) };
-    })
-    .sort((a, b) => b.cents - a.cents);
-
-  if (sorted.length <= top) return sorted;
-  const head = sorted.slice(0, top - 1);
-  const tail = sorted.slice(top - 1);
-  const restCents = tail.reduce((sum, item) => sum + item.cents, 0);
-  const restPrev = tail.reduce((sum, item) => sum + item.previousCents, 0);
-  return [...head, { id: 'rest', cents: restCents, previousCents: restPrev, diffPct: calcDiff(restCents, restPrev) }];
-}
-
-/** Maiores gastos individuais do mês de `now`. */
-export function topExpensesOfMonth(
-  entries: SyncRecord<'cashEntry'>[],
-  now: number,
-  limit = 5,
-): SyncRecord<'cashEntry'>[] {
-  const key = monthKey(now);
-  return entries
-    .filter((entry) => entry.data.kind === 'expense' && monthKey(entry.data.date) === key)
-    .toSorted((a, b) => b.data.amountCents - a.data.amountCents)
-    .slice(0, limit);
-}
-
 /** Avança ou volta `delta` meses a partir de uma chave "aaaa-mm". */
 export function shiftMonth(key: string, delta: number): string {
   const [year, month] = key.split('-').map(Number);
@@ -105,6 +39,14 @@ export function formatMonthTitle(key: string): string {
   const [year, month] = key.split('-').map(Number);
   const text = monthTitleFmt.format(new Date(year, month - 1, 15, 12));
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+const monthNameFmt = new Intl.DateTimeFormat('pt-BR', { month: 'long' });
+
+/** Ex.: "dezembro". */
+export function monthName(key: string): string {
+  const [year, month] = key.split('-').map(Number);
+  return monthNameFmt.format(new Date(year, month - 1, 15, 12));
 }
 
 export interface DayGroup {
@@ -144,12 +86,6 @@ export function monthTotals(entries: SyncRecord<'cashEntry'>[]): { incomeCents: 
     else expenseCents += entry.data.amountCents;
   }
   return { incomeCents, expenseCents };
-}
-
-/** Taxa de poupança do mês (em %), ou null quando não há entradas. */
-export function savingsRate(incomeCents: number, expenseCents: number): number | null {
-  if (incomeCents <= 0) return null;
-  return Math.round(((incomeCents - expenseCents) / incomeCents) * 100);
 }
 
 /**
