@@ -68,6 +68,14 @@ export function groupAccountsByBank(accounts: BankAccount[]): BankGroup[] {
   return [...map.values()];
 }
 
+/** Parte do limite em uso, de 0 a 1. O saldo do cartão pode vir zerado (Inter): prefere o disponível. */
+export function limitUsage(card: BankAccount): number {
+  const limit = card.creditLimitCents ?? 0;
+  if (limit <= 0) return 0;
+  const used = card.availableCreditLimitCents == null ? card.balanceCents : limit - card.availableCreditLimitCents;
+  return Math.min(1, Math.max(0, used / limit));
+}
+
 export interface WalletTotals {
   bankCents: number;
   invoicesCents: number;

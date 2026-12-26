@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BankAccount } from './api';
-import { bankColor, cardBillCents, cardBillLabel, groupAccountsByBank, walletTotals } from './bankWallet';
+import { bankColor, cardBillCents, cardBillLabel, groupAccountsByBank, limitUsage, walletTotals } from './bankWallet';
 
 function acct(partial: Partial<BankAccount> & Pick<BankAccount, 'id' | 'itemId' | 'institution' | 'kind' | 'balanceCents'>): BankAccount {
   return {
@@ -50,5 +50,13 @@ describe('bankWallet', () => {
     const bank = acct({ id: '1', itemId: 'i1', institution: 'Itau', kind: 'BANK', balanceCents: 10_000 });
     const card = acct({ id: '2', itemId: 'i1', institution: 'Itau', kind: 'CREDIT', balanceCents: 500_000, openBillCents: 80_000 });
     expect(walletTotals([bank, card])).toEqual({ bankCents: 10_000, invoicesCents: 80_000, bankCount: 1, cardCount: 1 });
+  });
+
+  it('mede o uso do limite pelo disponível, mesmo quando o saldo vem zerado', () => {
+    const card = acct({ id: '1', itemId: 'i1', institution: 'BANCO INTER', kind: 'CREDIT', balanceCents: 0 });
+    const limits = { creditLimitCents: 3_173_000, availableCreditLimitCents: 777_824 };
+    expect(limitUsage({ ...card, ...limits })).toBeCloseTo(0.755, 3);
+    expect(limitUsage({ ...card, balanceCents: 50_000, creditLimitCents: 100_000 })).toBe(0.5);
+    expect(limitUsage(card)).toBe(0);
   });
 });

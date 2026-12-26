@@ -2,7 +2,7 @@
   import Icon from './Icon.svelte';
   import Bar from './Bar.svelte';
   import { app } from '../lib/app.svelte';
-    import { cardBillCents, cardBillLabel, groupAccountsByBank, walletTotals } from '../lib/bankWallet';
+    import { cardBillCents, cardBillLabel, groupAccountsByBank, limitUsage, walletTotals } from '../lib/bankWallet';
   import { brl } from '../lib/money';
   import { privacy } from '../lib/privacy.svelte';
   import { wallet } from '../lib/wallet.svelte';
@@ -117,7 +117,7 @@
               <div class="cards-grid">
                 {#each activeGroup.creditCards as card (card.id)}
                   {@const limit = card.creditLimitCents ?? 0}
-                  {@const ratio = limit > 0 ? Math.min(1, Math.max(0, card.balanceCents / limit)) : 0}
+                  {@const ratio = limitUsage(card)}
                   <article class="bank-card credit" style="--bank-color: {activeGroup.color}">
                     <div class="card-top">
                       <span class="institution">{card.name}</span>
@@ -164,7 +164,7 @@
           <div class="cards-grid">
             {#each creditCards as card (card.id)}
               {@const limit = card.creditLimitCents ?? 0}
-              {@const ratio = limit > 0 ? Math.min(1, Math.max(0, card.balanceCents / limit)) : 0}
+              {@const ratio = limitUsage(card)}
               <article class="bank-card credit">
                 <div class="card-top">
                   <span class="institution">{card.institution}</span>
