@@ -38,7 +38,9 @@ Os dois precisam ficar iguais: ao mudar um, copie para o outro.
 - Serviço próprio no projeto `charismatic-essence`, ao lado da API (`funnycoins`, em https://funnycoins-production.up.railway.app).
 - `Dockerfile` gera o site e serve com o Caddy (`Caddyfile`): `/health` responde `ok`, caminhos que não são arquivos devolvem o `index.html`,
   `/assets/*` fica em cache para sempre e o resto não fica em cache.
-- `railway.json` aponta para o Dockerfile e usa `/health` como verificação.
+- Configuração no Railway: Dockerfile, `/health` como verificação e reinício ficam em `.railway/railway.ts` e só mudam com `railway config apply`; o `railway up` não lê esse arquivo.
+  - Antes da primeira vez: `npm install` dentro de `.railway/`. Confira com `railway config plan` antes de aplicar.
+  - O `partial` do arquivo limita a mudança a este serviço. Sem ele, o que não estiver declarado no projeto é apagado.
 - Variáveis do serviço (entram no build como `ARG`):
   - `VITE_API_URL=https://funnycoins-production.up.railway.app` (obrigatória).
   - `VITE_GOOGLE_CLIENT_ID`, se o login do Google estiver configurado.

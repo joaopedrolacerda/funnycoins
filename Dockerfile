@@ -1,5 +1,5 @@
 # Site em produção: gera os arquivos estáticos e serve com o Caddy.
-# O Railway usa este arquivo pelo railway.json. As variáveis estão em "Publicar" na CLAUDE.md.
+# O Railway usa este arquivo por .railway/railway.ts. As variáveis estão em "Publicar" na CLAUDE.md.
 
 # 1. Build (o WASM das regras já vem pronto em src/lib/rules/pkg)
 FROM node:24-bookworm-slim AS build
