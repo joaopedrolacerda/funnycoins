@@ -1,6 +1,6 @@
 // Agregação das faturas mensais de cartão (histórico fechado + projeção de parcelas + categorias).
 
-import type { CardBills } from './api';
+import type { BankBillsResponse, CardBills } from './api';
 import { bankColor } from './bankWallet';
 import { formatMonthTitle } from './insights';
 
@@ -141,4 +141,12 @@ export function billStatusLabel(status: string): string {
 export function formatDueDay(dueDate: string | null): string | null {
   if (!dueDate || dueDate.length < 10) return null;
   return `${dueDate.slice(8, 10)}/${dueDate.slice(5, 7)}`;
+}
+
+/** Bancos e cartões que ficaram fora dos totais porque a busca falhou. */
+export function missingBills(response: BankBillsResponse): string[] {
+  const cards = response.cards
+    .filter((card) => card.incomplete)
+    .map((card) => (card.number ? `${card.institution} ••${card.number.slice(-4)}` : card.institution));
+  return [...(response.unavailable ?? []).map((bank) => bank.institution), ...cards];
 }

@@ -10,6 +10,7 @@
     billStatusLabel,
     defaultBillMonth,
     formatDueDay,
+    missingBills,
   } from '../lib/cardBills';
   import { catalog } from '../lib/game';
   import { brl } from '../lib/money';
@@ -18,6 +19,7 @@
   const categoryTitle = (id: string) => catalog().categories.find((item) => item.id === id)?.title ?? id;
 
   let cards = $state<CardBills[] | null>(null);
+  let missing = $state<string[]>([]);
   let loading = $state(false);
   let error = $state('');
   let selectedCard = $state<string>('all');
@@ -29,6 +31,7 @@
     try {
       const response = await api.bankBills(token);
       cards = response.cards;
+      missing = missingBills(response);
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 404) {
         cards = null;
@@ -128,6 +131,11 @@
 
       {#if error}
         <p class="expense" role="alert">{error}</p>
+      {:else if missing.length > 0}
+        <p class="expense" role="alert">
+          Totais incompletos: não deu para buscar as faturas de {missing.join(', ')}. Toque em Atualizar; se continuar,
+          reconecte na aba Conta.
+        </p>
       {/if}
 
       {#if cards && cards.length > 0}

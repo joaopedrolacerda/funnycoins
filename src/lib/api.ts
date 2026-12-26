@@ -48,10 +48,13 @@ export interface CardBills {
   name: string;
   number: string | null;
   bills: CardBillEntry[];
+  /** O banco falhou ao mandar as faturas: os totais estão sem este cartão. */
+  incomplete?: boolean;
 }
 
 export interface BankBillsResponse {
   cards: CardBills[];
+  unavailable?: UnavailableBank[];
 }
 
 /** Em desenvolvimento fica vazio e o Vite repassa para o backend. */

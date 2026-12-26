@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CardBills } from './api';
-import { aggregateMonthlyBills, billStatusLabel, defaultBillMonth, formatDueDay } from './cardBills';
+import { aggregateMonthlyBills, billStatusLabel, defaultBillMonth, formatDueDay, missingBills } from './cardBills';
 
 const sampleCards: CardBills[] = [
   {
@@ -103,5 +103,13 @@ describe('cardBills', () => {
     );
     expect(months[0]).toMatchObject({ closedCents: 100_000, openCents: 30_000, projectedCents: 0, totalCents: 130_000 });
     expect(defaultBillMonth(months)).toBe('2027-01');
+  });
+
+  it('diz quais bancos ficaram fora dos totais', () => {
+    const [inter, nu] = sampleCards;
+    expect(missingBills({ cards: sampleCards })).toEqual([]);
+    expect(
+      missingBills({ cards: [{ ...inter, incomplete: true }, nu], unavailable: [{ itemId: 'x', institution: 'CAIXA' }] }),
+    ).toEqual(['CAIXA', 'BANCO INTER ••1045']);
   });
 });
